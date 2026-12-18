@@ -1,7 +1,7 @@
-// CPU trainer for the Ombrix network: (768 -> H) x 2 -> 8 output buckets, SCReLU, Adam.
+// CPU trainer for the Ombrix network: (768 x king buckets -> H) x 2 -> 8 output buckets, SCReLU, Adam.
 // usage: train <out.nnue> <epochs> <wdl> <lr> <data files...>
 use std::io::{Read, Write};
-use ombrix::nnue::{HIDDEN as H, INPUTS, OUT_BUCKETS, QA, QB, SCALE};
+use ombrix::nnue::{kkey, HIDDEN as H, INPUTS, OLD_INPUTS, OUT_BUCKETS, QA, QB, SCALE};
 
 const BATCH: usize = 16384;
 
@@ -13,14 +13,24 @@ fn decode(rec: &[u8], wdl: f32) -> Sample {
     let result_w = rec[26] as f32 / 2.0;
     let stm = rec[27] as usize;
     let mut s = Sample { fs: [0; 32], fn_: [0; 32], n: 0, bucket: 0, target: 0.0 };
+    let mut sqs = [0usize; 32]; let mut pcs = [0u8; 32]; let mut ks = [0usize; 2];
     let mut o = occ; let mut i = 0usize;
     while o != 0 && i < 32 {
         let sq = o.trailing_zeros() as usize; o &= o - 1;
         let p = (rec[8 + i / 2] >> ((i & 1) * 4)) & 15;
-        let c = (p / 6) as usize; let pt = (p % 6) as usize;
-        let f = |persp: usize| -> u16 { (((c != persp) as usize) * 384 + pt * 64 + if persp == 1 { sq ^ 56 } else { sq }) as u16 };
-        s.fs[i] = f(stm); s.fn_[i] = f(stm ^ 1);
+        if p % 6 == 5 { ks[(p / 6) as usize] = sq; }
+        sqs[i] = sq; pcs[i] = p;
         i += 1;
+    }
+    let keys = [kkey(0, ks[0]), kkey(1, ks[1])];
+    for j in 0..i {
+        let (sq, p) = (sqs[j], pcs[j]);
+        let c = (p / 6) as usize; let pt = (p % 6) as usize;
+        let f = |persp: usize| -> u16 {
+            let k = keys[persp];
+            (k.0 + ((c != persp) as usize) * 384 + pt * 64 + ((if persp == 1 { sq ^ 56 } else { sq }) ^ k.1)) as u16
+        };
+        s.fs[j] = f(stm); s.fn_[j] = f(stm ^ 1);
     }
     s.n = i as u8;
     s.bucket = (((i - 2) / 4).min(OUT_BUCKETS - 1)) as u8;
@@ -84,6 +94,20 @@ fn grad_chunk(p: &Params, data: &[[u8; 32]], wdl: f32, g: &mut Params) -> f64 {
     loss
 }
 
+fn adam(w: &mut [f32], a: &mut [f32], v: &mut [f32], mut gs: Vec<&mut [f32]>, cfg: (f32, f32, f32, f32), lim: f32) {
+    let (lr, bc1, bc2, scale) = cfg;
+    let (b1, b2, eps) = (0.9f32, 0.999f32, 1e-8f32);
+    for i in 0..w.len() {
+        let mut g = 0.0f32;
+        for s in gs.iter_mut() { g += s[i]; s[i] = 0.0; }
+        let gi = g * scale;
+        a[i] = b1 * a[i] + (1.0 - b1) * gi;
+        v[i] = b2 * v[i] + (1.0 - b2) * gi * gi;
+        w[i] -= lr * (a[i] / bc1) / ((v[i] / bc2).sqrt() + eps);
+        w[i] = w[i].clamp(-lim, lim);
+    }
+}
+
 fn quantize(p: &Params, path: &str) {
     let mut out: Vec<u8> = Vec::new();
     let q = |x: f32, s: i32| -> i16 { (x * s as f32).round().clamp(-32767.0, 32767.0) as i16 };
@@ -125,15 +149,18 @@ fn main() {
     if let Ok(path) = std::env::var("OMBRIX_INIT") {
         let b = std::fs::read(&path).expect("init net");
         let mut it = b.chunks_exact(2).map(|c| i16::from_le_bytes([c[0], c[1]]) as f32);
-        for x in p.fw.iter_mut() { *x = it.next().unwrap() / QA as f32; }
+        let rows = if b.len() / 2 >= INPUTS * H + H { INPUTS } else { OLD_INPUTS };
+        for x in p.fw[..rows * H].iter_mut() { *x = it.next().unwrap() / QA as f32; }
+        for i in rows * H..INPUTS * H { p.fw[i] = p.fw[i % (rows * H)]; }
         for x in p.fb.iter_mut() { *x = it.next().unwrap() / QA as f32; }
         for x in p.ow.iter_mut() { *x = it.next().unwrap() / QB as f32; }
         for x in p.ob.iter_mut() { *x = it.next().unwrap() / (QA * QB) as f32; }
         eprintln!("init from {}", path);
     }
     let mut m1 = Params::zeros(); let mut m2 = Params::zeros();
-    let (b1, b2, eps) = (0.9f32, 0.999f32, 1e-8f32);
+    let (b1, b2) = (0.9f32, 0.999f32);
     let mut step = 0i32;
+    let mut gbufs: Vec<Params> = (0..threads).map(|_| Params::zeros()).collect();
     let batches = train.len() / BATCH;
     let total_steps = (batches * epochs) as f32;
     for ep in 0..epochs {
@@ -142,36 +169,36 @@ fn main() {
         for bi in 0..batches {
             let batch = &train[bi * BATCH..(bi + 1) * BATCH];
             let chunk = BATCH / threads;
-            let grads: Vec<(Params, f64)> = std::thread::scope(|sc| {
-                let hs: Vec<_> = (0..threads).map(|t| {
+            let losses: Vec<f64> = std::thread::scope(|sc| {
+                let hs: Vec<_> = gbufs.iter_mut().enumerate().map(|(t, g)| {
                     let pr = &p;
                     let part = &batch[t * chunk..if t + 1 == threads { BATCH } else { (t + 1) * chunk }];
-                    sc.spawn(move || { let mut g = Params::zeros(); let l = grad_chunk(pr, part, wdl, &mut g); (g, l) })
+                    sc.spawn(move || grad_chunk(pr, part, wdl, g))
                 }).collect();
                 hs.into_iter().map(|h| h.join().unwrap()).collect()
             });
-            let mut g = Params::zeros();
-            for (gg, l) in grads.iter() {
-                eloss += l;
-                let mut gg_vecs = [&gg.fw, &gg.fb, &gg.ow, &gg.ob];
-                let dst = g.all();
-                for (d, s) in dst.into_iter().zip(gg_vecs.iter_mut()) { for (a, b) in d.iter_mut().zip(s.iter()) { *a += *b; } }
-            }
+            eloss += losses.iter().sum::<f64>();
             step += 1;
             let progress = step as f32 / total_steps;
             let lr = lr0 * (0.05 + 0.95 * 0.5 * (1.0 + (std::f32::consts::PI * progress).cos()));
             let bc1 = 1.0 - b1.powi(step); let bc2 = 1.0 - b2.powi(step);
             let scale = 1.0 / BATCH as f32;
             let limits = [1.98f32, 1.98, 1.98, 1000.0];
-            let (pp, mm1, mm2, gg) = (p.all(), m1.all(), m2.all(), g.all());
-            for ((((w, a), v), gr), lim) in pp.into_iter().zip(mm1).zip(mm2).zip(gg).zip(limits) {
-                for i in 0..w.len() {
-                    let gi = gr[i] * scale;
-                    a[i] = b1 * a[i] + (1.0 - b1) * gi;
-                    v[i] = b2 * v[i] + (1.0 - b2) * gi * gi;
-                    w[i] -= lr * (a[i] / bc1) / ((v[i] / bc2).sqrt() + eps);
-                    w[i] = w[i].clamp(-lim, lim);
-                }
+            let cfg = (lr, bc1, bc2, scale);
+            // Sum the threads' gradients, clear them and take the Adam step, all in parallel over slices.
+            let mut gsl: Vec<[&mut Vec<f32>; 4]> = gbufs.iter_mut().map(|g| g.all()).collect();
+            let (pp, mm1, mm2) = (p.all(), m1.all(), m2.all());
+            for (k, ((w, a), v)) in pp.into_iter().zip(mm1).zip(mm2).enumerate() {
+                let lim = limits[k];
+                let n = w.len();
+                let cs = (n + threads - 1) / threads;
+                let mut gch: Vec<std::slice::ChunksMut<f32>> = gsl.iter_mut().map(|g| g[k].chunks_mut(cs)).collect();
+                std::thread::scope(|sc| {
+                    for ((wc, ac), vc) in w.chunks_mut(cs).zip(a.chunks_mut(cs)).zip(v.chunks_mut(cs)) {
+                        let gs: Vec<&mut [f32]> = gch.iter_mut().map(|it| it.next().unwrap()).collect();
+                        sc.spawn(move || adam(wc, ac, vc, gs, cfg, lim));
+                    }
+                });
             }
         }
         let mut vg = Params::zeros();

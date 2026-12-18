@@ -139,7 +139,7 @@ impl Thread {
                     if !self.acc_ok[k] { nnue::refresh(net, &self.pos[k], &mut self.acc[k]); self.acc_ok[k] = true; }
                     for j in k + 1..=ply {
                         let (a, b) = self.acc.split_at_mut(j);
-                        nnue::apply(net, &a[j - 1], &mut b[0], &self.deltas[j]);
+                        nnue::apply(net, &a[j - 1], &mut b[0], &self.deltas[j], &self.pos[j]);
                         self.acc_ok[j] = true;
                     }
                 }
@@ -190,7 +190,7 @@ impl Thread {
         self.pos[ply + 1] = p;
         // Null move changes no features: share the accumulator.
         self.acc_ok[ply + 1] = false;
-        self.deltas[ply + 1] = Delta { add: [(0, 0); 2], sub: [(0, 0); 2], nadd: 0, nsub: 0 };
+        self.deltas[ply + 1] = Delta::default();
         if self.acc_ok[ply] { self.acc[ply + 1] = self.acc[ply]; self.acc_ok[ply + 1] = true; }
         self.stack[ply].mv = Move::NULL;
         self.stack[ply].cont_idx = usize::MAX;

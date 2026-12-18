@@ -1,11 +1,14 @@
-// NNUE evaluation: (768 -> HIDDEN) x 2 perspectives -> 8 output buckets, SCReLU.
+// NNUE evaluation: (768 x 4 king buckets -> HIDDEN) x 2 perspectives -> 8 output buckets, SCReLU.
 use crate::bitboard::*;
 use crate::position::Position;
 use crate::types::*;
 use std::sync::OnceLock;
 
 pub const HIDDEN: usize = 512;
-pub const INPUTS: usize = 768;
+pub const KBUCKETS: usize = 4;
+pub const INPUTS: usize = 768 * KBUCKETS;
+/// Older nets had one bucket and no mirroring.
+pub const OLD_INPUTS: usize = 768;
 pub const OUT_BUCKETS: usize = 8;
 pub const QA: i32 = 255;
 pub const QB: i32 = 64;
@@ -27,11 +30,15 @@ pub const NET_BYTES: usize = (INPUTS * HIDDEN + HIDDEN + OUT_BUCKETS * 2 * HIDDE
 static EMBEDDED: &[u8] = include_bytes!("../net/ombrix.nnue");
 static NET: OnceLock<Option<Network>> = OnceLock::new();
 
+pub const OLD_NET_BYTES: usize = (OLD_INPUTS * HIDDEN + HIDDEN + OUT_BUCKETS * 2 * HIDDEN + OUT_BUCKETS) * 2;
+
+/// Reads a net. A net in the older one-bucket layout is copied into every king bucket.
 pub fn parse(bytes: &[u8]) -> Option<Network> {
-    if bytes.len() < NET_BYTES { return None; }
+    let rows = if bytes.len() >= NET_BYTES { INPUTS } else if bytes.len() >= OLD_NET_BYTES { OLD_INPUTS } else { return None };
     let mut it = bytes.chunks_exact(2).map(|c| i16::from_le_bytes([c[0], c[1]]));
     let mut fw = vec![[0i16; HIDDEN]; INPUTS];
-    for r in fw.iter_mut() { for x in r.iter_mut() { *x = it.next()?; } }
+    for r in fw[..rows].iter_mut() { for x in r.iter_mut() { *x = it.next()?; } }
+    for i in rows..INPUTS { fw[i] = fw[i % rows]; }
     let mut fb = [0i16; HIDDEN];
     for x in fb.iter_mut() { *x = it.next()?; }
     let mut ow = vec![[0i16; 2 * HIDDEN]; OUT_BUCKETS];
@@ -44,7 +51,7 @@ pub fn parse(bytes: &[u8]) -> Option<Network> {
 static EXTERNAL: OnceLock<Vec<u8>> = OnceLock::new();
 /// Load a net from a file before the first use (for testing new nets). Returns true on success.
 pub fn set_external(path: &str) -> bool {
-    match std::fs::read(path) { Ok(b) if b.len() >= NET_BYTES => EXTERNAL.set(b).is_ok(), _ => false }
+    match std::fs::read(path) { Ok(b) if b.len() >= OLD_NET_BYTES => EXTERNAL.set(b).is_ok(), _ => false }
 }
 
 #[inline(always)]
@@ -56,27 +63,46 @@ pub fn net() -> Option<&'static Network> {
     }).as_ref()
 }
 
+/// King bucket of a king square seen from its own side: queenside, center or kingside on the
+/// back rank, or anywhere further up.
+pub const KB_MAP: [u8; 64] = {
+    let mut m = [3u8; 64];
+    let mut f = 0;
+    while f < 8 { m[f] = if f < 3 { 0 } else if f < 5 { 1 } else { 2 }; f += 1; }
+    m
+};
+
+/// (row offset of the bucket, square xor) for one side's view, from that side's king square.
 #[inline(always)]
-pub fn feature(persp: usize, piece: u8, sq: usize) -> usize {
+pub fn kkey(persp: usize, ksq: usize) -> (usize, usize) {
+    let k = if persp == BLACK { ksq ^ 56 } else { ksq };
+    (KB_MAP[k] as usize * 768, 0)
+}
+
+#[inline(always)]
+pub fn feature(persp: usize, piece: u8, sq: usize, key: (usize, usize)) -> usize {
     let c = piece_color(piece); let pt = piece_type(piece);
-    let s = if persp == BLACK { sq ^ 56 } else { sq };
-    ((c != persp) as usize) * 384 + pt * 64 + s
+    let s = (if persp == BLACK { sq ^ 56 } else { sq }) ^ key.1;
+    key.0 + ((c != persp) as usize) * 384 + pt * 64 + s
+}
+
+pub fn refresh_side(net: &Network, pos: &Position, acc: &mut Acc, p: usize) {
+    let key = kkey(p, pos.king_sq(p));
+    acc.v[p] = net.fb;
+    for sq in BitIter(pos.occ()) {
+        let f = feature(p, pos.board[sq], sq, key);
+        let w = &net.fw[f];
+        for i in 0..HIDDEN { acc.v[p][i] = acc.v[p][i].wrapping_add(w[i]); }
+    }
 }
 
 pub fn refresh(net: &Network, pos: &Position, acc: &mut Acc) {
-    for p in 0..2 {
-        acc.v[p] = net.fb;
-        for sq in BitIter(pos.occ()) {
-            let f = feature(p, pos.board[sq], sq);
-            let w = &net.fw[f];
-            for i in 0..HIDDEN { acc.v[p][i] = acc.v[p][i].wrapping_add(w[i]); }
-        }
-    }
+    for p in 0..2 { refresh_side(net, pos, acc, p); }
 }
 
 /// Feature changes caused by one move.
 #[derive(Clone, Copy, Default)]
-pub struct Delta { pub add: [(u8, u8); 2], pub sub: [(u8, u8); 2], pub nadd: u8, pub nsub: u8 }
+pub struct Delta { pub add: [(u8, u8); 2], pub sub: [(u8, u8); 2], pub nadd: u8, pub nsub: u8, pub refresh: u8 }
 
 impl Delta {
     pub fn from_move(pos_before: &Position, m: Move) -> Delta {
@@ -87,6 +113,7 @@ impl Delta {
         d.sub[0] = (p, from as u8); d.nsub = 1;
         let placed = if m.is_promo() { make_piece(us, m.promo_type()) } else { p };
         d.add[0] = (placed, to as u8); d.nadd = 1;
+        if piece_type(p) == KING && kkey(us, from) != kkey(us, to) { d.refresh = 1 << us; }
         if m.is_ep() {
             let cap = if us == WHITE { to - 8 } else { to + 8 };
             d.sub[1] = (pos_before.board[cap], cap as u8); d.nsub = 2;
@@ -102,22 +129,25 @@ impl Delta {
     }
 }
 
+/// Update `out` from `prev` with one move's changes. `pos` is the position after the move.
 #[inline]
-pub fn apply(net: &Network, prev: &Acc, out: &mut Acc, d: &Delta) {
+pub fn apply(net: &Network, prev: &Acc, out: &mut Acc, d: &Delta, pos: &Position) {
     for p in 0..2 {
+        if d.refresh & (1 << p) != 0 { refresh_side(net, pos, out, p); continue; }
+        let key = kkey(p, pos.king_sq(p));
         let src = &prev.v[p];
         let dst = &mut out.v[p];
-        let a0 = &net.fw[feature(p, d.add[0].0, d.add[0].1 as usize)];
-        let s0 = &net.fw[feature(p, d.sub[0].0, d.sub[0].1 as usize)];
+        let a0 = &net.fw[feature(p, d.add[0].0, d.add[0].1 as usize, key)];
+        let s0 = &net.fw[feature(p, d.sub[0].0, d.sub[0].1 as usize, key)];
         match (d.nadd, d.nsub) {
             (1, 1) => for i in 0..HIDDEN { dst[i] = src[i].wrapping_add(a0[i]).wrapping_sub(s0[i]); },
             (1, 2) => {
-                let s1 = &net.fw[feature(p, d.sub[1].0, d.sub[1].1 as usize)];
+                let s1 = &net.fw[feature(p, d.sub[1].0, d.sub[1].1 as usize, key)];
                 for i in 0..HIDDEN { dst[i] = src[i].wrapping_add(a0[i]).wrapping_sub(s0[i]).wrapping_sub(s1[i]); }
             }
             _ => {
-                let s1 = &net.fw[feature(p, d.sub[1].0, d.sub[1].1 as usize)];
-                let a1 = &net.fw[feature(p, d.add[1].0, d.add[1].1 as usize)];
+                let s1 = &net.fw[feature(p, d.sub[1].0, d.sub[1].1 as usize, key)];
+                let a1 = &net.fw[feature(p, d.add[1].0, d.add[1].1 as usize, key)];
                 for i in 0..HIDDEN { dst[i] = src[i].wrapping_add(a0[i]).wrapping_add(a1[i]).wrapping_sub(s0[i]).wrapping_sub(s1[i]); }
             }
         }

@@ -571,22 +571,37 @@ function fit() {
   const W = window.innerWidth, H = window.innerHeight;
   const hb = S.hints;
   const bars = 44 * 2 + 8 * 2;
-  // side by side: board column next to a 320px panel
-  const wideSq = Math.floor(Math.min(H - 24 - bars - 20, W - 24 - 18 - 320 - 20 - (hb ? 30 : 0)) / 8);
-  // stacked: board on top, a short panel under it
+  // Keep clear space at the top and bottom so nothing sits under a taskbar
+  // or against the edge of the window.
+  const wTop = Math.max(14, Math.round(H * 0.025)), wBot = Math.max(22, Math.round(H * 0.05));
+  const tTop = 6, tBot = Math.max(10, Math.round(H * 0.02));
+  const wideSq = Math.floor(Math.min(H - wTop - wBot - bars - 20, W - 24 - 18 - 320 - 20 - (hb ? 30 : 0)) / 8);
   const panelMin = 236;
-  const tallSq = Math.floor(Math.min(W - 12 - 8 - (hb ? 22 : 0), H - 12 - bars - 8 - 6 - panelMin) / 8);
+  const tallSq = Math.floor(Math.min(W - 12 - 8 - (hb ? 22 : 0), H - tTop - tBot - bars - 8 - 6 - panelMin) / 8);
   const wide = wideSq >= tallSq * 0.9;
   document.body.classList.toggle("tall", !wide);
-  const sq = Math.max(24, wide ? wideSq : tallSq);
-  document.documentElement.style.setProperty("--sq", sq + "px");
-  const page = document.querySelector(".page"), side = document.querySelector(".side");
+  const page = document.querySelector(".page"), side = document.querySelector(".side"), left = document.querySelector(".left");
+  const top = wide ? wTop : tTop, bot = wide ? wBot : tBot;
   page.style.height = H + "px";
-  const leftH = bars + 8 * sq + (wide ? 20 : 8);
-  if (wide) { side.style.width = ""; side.style.height = leftH + "px"; }
-  else {
-    side.style.width = (8 * sq + 8 + (hb ? 22 : 0)) + "px";
-    side.style.height = Math.max(120, H - 12 - leftH - 6) + "px";
+  page.style.paddingTop = top + "px"; page.style.paddingBottom = bot + "px";
+  let sq = Math.max(24, wide ? wideSq : tallSq);
+  const apply = () => {
+    document.documentElement.style.setProperty("--sq", sq + "px");
+    const leftH = bars + 8 * sq + (wide ? 20 : 8);
+    if (wide) { side.style.width = ""; side.style.height = leftH + "px"; }
+    else {
+      side.style.width = (8 * sq + 8 + (hb ? 22 : 0)) + "px";
+      side.style.height = Math.max(120, H - top - bot - leftH - 6) + "px";
+    }
+  };
+  apply();
+  // Check the real layout and shrink if anything still spills over.
+  for (let i = 0; i < 30 && sq > 24; i++) {
+    const lb = left.getBoundingClientRect(), sb = side.getBoundingClientRect();
+    const spill = Math.max(lb.bottom, sb.bottom) > H - bot + 1 || Math.max(lb.right, sb.right) > W ||
+      document.documentElement.scrollHeight > H || document.documentElement.scrollWidth > W;
+    if (!spill) break;
+    sq -= 2; apply();
   }
 }
 

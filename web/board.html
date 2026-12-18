@@ -95,6 +95,13 @@ body.tall .page { flex-direction: column; justify-content: flex-start; padding: 
 .mark.ring::after { content: ""; position: absolute; inset: 4%; border-radius: 50%; border: calc(var(--sq) * 0.08) solid rgba(40, 28, 18, 0.28); }
 .mark.pre { background: rgba(214, 72, 40, 0.5); }
 .mark.pre.to { background: rgba(214, 72, 40, 0.62); }
+.mark.ink { opacity: 0.62; }
+.pen { all: unset; cursor: pointer; flex: none; width: 34px; height: 30px; display: grid; place-items: center; border: 1px solid var(--line); border-radius: 4px; background: var(--panel-2); color: var(--ink-soft); position: relative; }
+.pen svg { width: 18px; height: 18px; }
+.pen i { position: absolute; right: 3px; bottom: 3px; width: 8px; height: 8px; border-radius: 50%; display: none; }
+.pen.on { color: var(--ink); border-color: var(--ink-soft); box-shadow: 2px 2px 0 var(--stamp); }
+.pen.on i { display: block; }
+body.tall .pen { width: 30px; height: 26px; }
 .arrows { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; z-index: 5; }
 .boardrow { display: flex; gap: 8px; align-items: stretch; }
 .evalbar { width: 22px; flex: none; position: relative; border-radius: 4px; overflow: hidden; background: #2b2520; box-shadow: 0 0 0 1px #0f0d0b, 2px 2px 0 var(--stamp); display: none; }
@@ -286,6 +293,7 @@ body.tall .rvbody .moves.rv .r { display: grid; }
     <div class="boardrow"><div class="evalbar" id="evalbar"><div class="fill"></div><span id="evaltext"></span></div><div class="frame"><div class="board" id="board"></div></div></div>
     <div class="who" id="botBar">
       <div class="name"><div class="face" id="botFace"></div><div><div class="nl"><b id="botName">You</b><div class="taken" id="botTaken"></div></div><small id="botSub">Playing white</small></div></div>
+      <button class="pen" id="pen" title="Draw on the board: tap for squares, drag for arrows. Tap again to change color."><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20l1.2-4.8L16.5 3.9a2 2 0 0 1 2.8 0l.8.8a2 2 0 0 1 0 2.8L8.8 18.8z"/><path d="M14.5 5.9l3.6 3.6"/></svg><i></i></button>
       <div class="clock" id="botClock">5:00</div>
     </div>
   </div>
@@ -366,7 +374,7 @@ body.tall .rvbody .moves.rv .r { display: grid; }
     <div class="status" id="status"></div>
     <div class="foot">
       <label><input type="checkbox" id="sound" checked> Sound</label>
-      <span>Right-click or Esc clears premoves</span>
+      <span>Right-click drag draws arrows. Esc clears premoves</span>
       <button class="btn" id="pgn" style="padding:4px 8px;font-size:12px;box-shadow:none">Copy PGN</button>
     </div>
     </div>
@@ -597,6 +605,8 @@ function arrowsSvg(ply) {
   const r = reviewing() && review.showBest && ply > 0 ? judge(ply) : null;
   if (r && r.bestUci && r.bestUci !== S.moves[ply - 1]) g += arrowSvg(r.bestUci, "rgba(92, 140, 48, 0.85)");
   if (reviewing() && review.showBest && !S.moves.length && haveAn(0) && S.an[0].best) g += arrowSvg(S.an[0].best, "rgba(92, 140, 48, 0.85)");
+  g += inkSvg();
+  if (inking && inking.to !== null && inking.to !== inking.from) g += arrowSvg(sqName(inking.from) + sqName(inking.to), INK[inking.c].a);
   return g ? `<svg class="arrows" viewBox="0 0 8 8">${g}</svg>` : "";
 }
 
@@ -849,6 +859,32 @@ let S = {
 };
 let info = null, view = null, flipped = false, thinking = false, lastTick = 0;
 let selected = null, drag = null, promoPending = null;
+// Arrows and square marks the user draws, like on chess.com. Right click (or
+// the pen on a phone) draws; a normal click clears them; they go when the
+// position on the board changes.
+const INK = [
+  { name: "orange", a: "rgba(244, 160, 32, 0.86)" },
+  { name: "green", a: "rgba(98, 160, 52, 0.86)" },
+  { name: "red", a: "rgba(214, 58, 44, 0.86)" },
+  { name: "yellow", a: "rgba(232, 208, 40, 0.88)" }
+];
+let ink = { arrows: [], squares: [], ply: -1, key: "" }, inking = null, pen = 0;
+function inkColor(e) { return pen ? pen - 1 : e.shiftKey ? 1 : e.ctrlKey || e.metaKey ? 2 : e.altKey ? 3 : 0; }
+function inkClear() { if (ink.arrows.length || ink.squares.length) { ink.arrows = []; ink.squares = []; return true; } return false; }
+function inkToggle(list, same, item) {
+  const i = list.findIndex(same);
+  if (i >= 0) { const old = list.splice(i, 1)[0]; if (old.c !== item.c) list.push(item); }
+  else list.push(item);
+}
+function inkSvg() {
+  return ink.arrows.map(a => arrowSvg(sqName(a.f) + sqName(a.t), INK[a.c].a)).join("");
+}
+function penButton() {
+  const b = document.getElementById("pen");
+  b.classList.toggle("on", pen > 0);
+  b.querySelector("i").style.background = pen ? INK[pen - 1].a : "";
+  b.title = pen ? `Drawing in ${INK[pen - 1].name}. Tap for the next color, then off.` : "Draw on the board: tap a square to mark it, drag for an arrow. Tap again to change color.";
+}
 
 function save() { if (S.watch) return; try { localStorage.setItem("ombrix-game", JSON.stringify(S)); } catch (e) {} }
 function load() {
@@ -1016,6 +1052,9 @@ function draw(anim) {
     const list = myTurn() && !premoves.length ? targets(selected) : premoveTargets(selected, b);
     for (const t of list) h += `<div class="mark ${b[t] || isEp(selected, t, b) ? "ring" : "dot"}" style="transform:${xy(t)}"></div>`;
   }
+  const inkKey = view + "|" + ply + "|" + fen;
+  if (ink.key !== inkKey) { ink.key = inkKey; inkClear(); }
+  for (const q of ink.squares) h += `<div class="mark ink" style="transform:${xy(q.s)};background:${INK[q.c].a}"></div>`;
   h += `<div class="mark hover" id="hoverMark" style="display:none"></div>`;
   for (let i = 0; i < 64; i++) {
     if (!b[i]) continue;
@@ -1263,8 +1302,22 @@ function tryMove(from, to) {
   return false;
 }
 boardEl.addEventListener("contextmenu", e => e.preventDefault());
+function inkSvgOnly() {
+  const old = boardEl.querySelector(".arrows"); if (old) old.remove();
+  const h = arrowsSvg(shownPly()); if (h) boardEl.insertAdjacentHTML("beforeend", h);
+}
 boardEl.addEventListener("pointerdown", e => {
-  if (e.button === 2) { if (drag) { drag.el.classList.remove("drag"); drag = null; } clearPremoves(); return; }
+  if (e.button === 2 || pen) {
+    if (drag) { drag.el.classList.remove("drag"); drag = null; }
+    if (e.button === 2) clearPremoves();
+    if (promoPending) { promoPending = null; draw(); }
+    const sq = squareAt(e); if (sq === null) return;
+    e.preventDefault();
+    boardEl.setPointerCapture(e.pointerId);
+    inking = { from: sq, to: sq, c: inkColor(e), id: e.pointerId };
+    return;
+  }
+  if (e.button === 0 && inkClear()) draw();
   if (promoPending) { promoPending = null; draw(); return; }
   if (!canInteract()) return;
   const sq = squareAt(e); if (sq === null) return;
@@ -1293,6 +1346,7 @@ function follow(e) {
   }
 }
 boardEl.addEventListener("pointermove", e => {
+  if (inking) { const sq = squareAt(e); if (sq !== inking.to) { inking.to = sq; inkSvgOnly(); } return; }
   if (!drag) return;
   if (Math.abs(e.clientX - drag.sx) + Math.abs(e.clientY - drag.sy) > 4) drag.moved = true;
   follow(e);
@@ -1306,8 +1360,16 @@ function endDrag(e) {
   if (sq === d.from && d.wasSelected && !d.moved) { selected = null; }
   draw();
 }
-boardEl.addEventListener("pointerup", endDrag);
-boardEl.addEventListener("pointercancel", () => endDrag(null));
+function endInk(e) {
+  const k = inking; inking = null;
+  const to = e ? squareAt(e) : null;
+  if (to === null) { draw(); return; }
+  if (to === k.from) inkToggle(ink.squares, q => q.s === to, { s: to, c: k.c });
+  else inkToggle(ink.arrows, a => a.f === k.from && a.t === to, { f: k.from, t: to, c: k.c });
+  draw();
+}
+boardEl.addEventListener("pointerup", e => { if (inking) endInk(e); else endDrag(e); });
+boardEl.addEventListener("pointercancel", () => { if (inking) { inking = null; draw(); } else endDrag(null); });
 
 // ---------------------------------------------------------------- game flow
 function pushMove(u) {
@@ -1656,6 +1718,8 @@ function setupAnalyse() {
   };
   document.getElementById("anGo").onclick = anGo;
   document.getElementById("wFlip").onclick = () => { flipped = !flipped; draw(); };
+  document.getElementById("pen").onclick = () => { pen = (pen + 1) % (INK.length + 1); penButton(); };
+  penButton();
 }
 function exitWatch(quiet) {
   stopWatchTimer();
@@ -1763,7 +1827,7 @@ function setupPicks() {
   };
   document.addEventListener("keydown", e => {
     if (/^(INPUT|TEXTAREA|SELECT)$/.test(e.target.tagName)) return;
-    if (e.key === "Escape") { clearPremoves(); return; }
+    if (e.key === "Escape") { clearPremoves(); if (inkClear()) draw(); return; }
     if (e.key === "h" || e.key === "H") { toggleHints(); return; }
     if (e.key === "ArrowLeft") nav(-1); else if (e.key === "ArrowRight") nav(1);
     else if (e.key === "ArrowUp") nav("first"); else if (e.key === "ArrowDown") nav("last");

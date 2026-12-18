@@ -53,6 +53,10 @@ body.tall .page { flex-direction: column; justify-content: flex-start; padding: 
 .who b { font-weight: 600; letter-spacing: 0.01em; }
 .who small { color: var(--ink-faint); display: block; font-size: 12px; margin-top: -2px; }
 .who .taken { font-size: 12px; color: var(--ink-soft); display: flex; align-items: center; gap: 1px; height: 20px; overflow: hidden; }
+.watchbar { display: flex; align-items: center; gap: 6px; padding: 7px 10px; border-bottom: 1px solid var(--line); background: var(--panel-2); font-size: 12.5px; color: var(--ink-soft); }
+.watchbar span { flex: 1; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.watchbar .btn { padding: 4px 8px; font-size: 12px; white-space: nowrap; }
+#watchPick { width: 100%; background: var(--panel-2); color: var(--ink); border: 1px solid var(--line); border-radius: 3px; padding: 6px; font: 13px var(--font); }
 .who .taken .tray { display: inline-flex; align-items: center; padding: 1px 4px 1px 2px; border-radius: 3px; background: #c4b69c; box-shadow: inset 0 0 0 1px #8f8169; }
 .who .taken svg { width: 18px; height: 18px; margin-right: -4px; flex: none; }
 .who .taken svg:last-child { margin-right: 0; }
@@ -283,9 +287,16 @@ body.tall .rvbody .moves.rv .r { display: grid; }
       <div class="hint" id="themeHint"></div>
       <div class="custom" id="customColors"><label>Light <input type="color" id="cLight"></label><label>Dark <input type="color" id="cDark"></label></div>
     </div>
-    <div class="sec" style="border-bottom:0"><button class="btn go" id="newGame" style="width:100%">Start new game</button></div>
+    <div class="sec"><button class="btn go" id="newGame" style="width:100%">Start new game</button></div>
+    <div class="sec" style="border-bottom:0">
+      <h3>Watch Ombrix vs Stockfish</h3>
+      <select id="watchPick"></select>
+      <div class="hint" id="watchHint"></div>
+      <button class="btn" id="watchGo" style="width:100%;margin-top:8px">Watch this game</button>
+    </div>
     </div>
     <div class="pane" id="paneReview">
+      <div class="watchbar" id="watchBar" style="display:none"><span id="watchTitle"></span><button class="btn" id="wPlay">&#9654; Play</button><button class="btn" id="wExit">My game</button></div>
       <div class="rvcoach" id="rvCoach"></div>
       <div class="rvprog" id="rvProgress"><span></span><b><i></i></b></div>
       <div class="rvgraph" id="rvGraph" title="Click to jump to a move"></div>
@@ -621,7 +632,7 @@ function judge(ply) {
   else if (kind === "best" && pre.legal > 1 && pre.second !== null && !wasRecapture && wBest >= 35 && wBest <= 96 && wBest - winPct(pre.second) >= 15) kind = "great";
   out.kind = kind;
   // what happened, in plain words
-  const lead = mover === S.human ? "You" : "Ombrix";
+  const lead = nameOf(mover);
   const replyLine = () => {
     if (!out.reply) return "";
     if (after < -MATE_LINE) return ` ${them} now has a forced mate, starting with ${out.reply.san}.`;
@@ -706,14 +717,14 @@ function drawReview() {
     const you = S.human, eng = you === "w" ? "b" : "w";
     const chips = c => ["brilliant", "great", "inaccuracy", "mistake", "miss", "blunder"].filter(k => stats[c].n[k]).map(k => `<i class="chip">${badgeSvg(k)}${stats[c].n[k]}</i>`).join("");
     cb.innerHTML = `<div class="cl"><div class="ci">${pieceSvg("w", "k")}</div><div><b>${S.result ? S.result.title + ". " + S.result.why : "Game review"}</b>` +
-      `<p class="accl">You <em>${pct(stats[you].acc)}</em>${chips(you)}</p><p class="accl">Ombrix <em>${pct(stats[eng].acc)}</em>${chips(eng)}</p>` +
-      `<p class="ev">Accuracy out of 100. Step through the moves to see what each one did.</p></div></div>`;
+      `<p class="accl">${nameOf(you)} <em>${pct(stats[you].acc)}</em>${chips(you)}</p><p class="accl">${nameOf(eng)} <em>${pct(stats[eng].acc)}</em>${chips(eng)}</p>` +
+      `<p class="ev">Accuracy out of 100. Step through the moves to see what each one did.${S.watch ? " Labels and accuracy come from Ombrix checking each move, so Stockfish is judged by a weaker engine." : ""}</p></div></div>`;
   } else {
     const j = judge(ply);
     if (!j) cb.innerHTML = `<div class="cl"><div class="ci wait"></div><div><b>${S.sans[ply - 1]}</b><p>Checking this move...</p></div></div>`;
     else {
       const k = KINDS[j.kind], w = whiteScoreAt(ply);
-      cb.innerHTML = `<div class="cl"><div class="ci">${badgeSvg(j.kind)}</div><div><b style="color:${k.col}">${j.who === "You" ? "Your" : "Ombrix's"} move: ${k.name}</b><p>${j.text}</p>` +
+      cb.innerHTML = `<div class="cl"><div class="ci">${badgeSvg(j.kind)}</div><div><b style="color:${k.col}">${j.who === "You" ? "Your" : j.who + "'s"} move: ${k.name}</b><p>${j.text}</p>` +
         (w !== null ? `<p class="ev">${evalWords(w)}</p>` : "") + `</div></div>`;
     }
   }
@@ -722,7 +733,7 @@ function drawReview() {
   const body = document.getElementById("rvBody");
   if (review.mode === "summary") {
     const pct = a => a === null ? "..." : a.toFixed(1);
-    const wName = S.human === "w" ? "You" : "Ombrix", bName = S.human === "b" ? "You" : "Ombrix";
+    const wName = nameOf("w"), bName = nameOf("b");
     let h = `<div class="sum"><div class="srow head"><span></span><span>${wName}<small>white</small></span><span>${bName}<small>black</small></span></div>` +
       `<div class="srow acc"><span>Accuracy</span><span><em>${pct(stats.w.acc)}</em></span><span><em>${pct(stats.b.acc)}</em></span></div>`;
     for (const k of KIND_ORDER) {
@@ -796,7 +807,7 @@ let S = {
 let info = null, view = null, flipped = false, thinking = false, lastTick = 0;
 let selected = null, drag = null, promoPending = null;
 
-function save() { try { localStorage.setItem("ombrix-game", JSON.stringify(S)); } catch (e) {} }
+function save() { if (S.watch) return; try { localStorage.setItem("ombrix-game", JSON.stringify(S)); } catch (e) {} }
 function load() {
   try { const s = JSON.parse(localStorage.getItem("ombrix-game")); if (s && s.fens) S = Object.assign(S, s); } catch (e) {}
 }
@@ -815,7 +826,7 @@ function applyTheme() {
   r.setProperty("--last", t.last || "rgba(255, 230, 60, 0.5)"); r.setProperty("--sel", t.sel || "rgba(255, 210, 50, 0.6)");
   r.setProperty("--frame", t.frame);
 }
-function posString(n) { return "startpos" + (n ? " moves " + S.moves.slice(0, n).join(" ") : ""); }
+function posString(n) { return (S.startFen ? "fen " + S.startFen : "startpos") + (n ? " moves " + S.moves.slice(0, n).join(" ") : ""); }
 function readInfo(n) {
   const txt = engineCall("ombrix_info", posString(n));
   const r = { fen: START, status: "play", check: false, king: null, moves: new Map() };
@@ -1059,12 +1070,13 @@ function fmtClock(ms) {
 function drawSide() {
   const engine = S.human === "w" ? "b" : "w";
   const topC = flipped ? S.human : engine, botC = flipped ? engine : S.human;
-  const label = c => c === S.human ? { n: "You", s: `Playing ${c === "w" ? "white" : "black"}` } : { n: "Ombrix", s: `Level ${S.level}` + (thinking ? ", thinking..." : "") };
+  const label = c => S.watch ? { n: S.watch.names[c], s: S.watch.subs[c] } : c === S.human ? { n: "You", s: `Playing ${c === "w" ? "white" : "black"}` } : { n: "Ombrix", s: `Level ${S.level}` + (thinking ? ", thinking..." : "") };
   const t = label(topC), bt = label(botC);
   document.getElementById("topName").textContent = t.n; document.getElementById("topSub").textContent = t.s;
   document.getElementById("botName").textContent = bt.n; document.getElementById("botSub").textContent = bt.s;
-  document.getElementById("topFace").innerHTML = pieceSvg(topC, topC === S.human ? "p" : "k");
-  document.getElementById("botFace").innerHTML = pieceSvg(botC, botC === S.human ? "p" : "k");
+  const faceT = c => S.watch ? (S.watch.names[c] === "Ombrix" ? "k" : "q") : c === S.human ? "p" : "k";
+  document.getElementById("topFace").innerHTML = pieceSvg(topC, faceT(topC));
+  document.getElementById("botFace").innerHTML = pieceSvg(botC, faceT(botC));
   const m = material(S.fens[shownPly()]);
   const takenHtml = c => {
     const o = c === "w" ? "b" : "w";
@@ -1078,7 +1090,7 @@ function drawSide() {
   const tcs = tc(), stm = turnOf(S.fens[S.moves.length]);
   for (const [id, c] of [["topClock", topC], ["botClock", botC]]) {
     const el = document.getElementById(id);
-    el.classList.toggle("hide", tcs.base === 0);
+    el.classList.toggle("hide", tcs.base === 0 || !!S.watch);
     el.textContent = fmtClock(S.clocks[c]);
     el.classList.toggle("on", !S.result && S.started && stm === c);
     el.classList.toggle("low", S.clocks[c] < 20000);
@@ -1129,6 +1141,11 @@ function drawSide() {
   document.getElementById("customColors").classList.toggle("on", S.theme === "custom");
   document.getElementById("customTime").classList.toggle("on", S.time === "custom");
   document.getElementById("tabReview").style.display = S.result ? "" : "none";
+  document.getElementById("tabReview").textContent = S.watch ? "Watching" : "Review";
+  document.querySelector('.tabs [data-tab="panePlay"]').style.display = S.watch ? "none" : "";
+  document.getElementById("watchBar").style.display = S.watch ? "" : "none";
+  if (S.watch) document.getElementById("watchTitle").textContent = S.watch.title;
+  document.getElementById("wPlay").innerHTML = watchTimer ? "&#10073;&#10073; Pause" : "&#9654; Play";
   document.getElementById("undo").disabled = S.moves.length === 0 || (S.moves.length === 1 && S.human === "b");
   document.getElementById("draw").disabled = !!S.result || S.moves.length < 2;
   document.getElementById("resign").disabled = !!S.result || S.moves.length < 1;
@@ -1326,6 +1343,7 @@ function showCard() {
   c.addEventListener("click", e => { if (e.target === c) closeCard(); });
 }
 function newGame(rematch) {
+  if (S.watch) exitWatch(true);
   stopThinking();
   closeCard();
   if (rematch === true) S.human = S.human === "w" ? "b" : "w";
@@ -1360,8 +1378,71 @@ function tick() {
   requestAnimationFrame(tick);
 }
 
+// ---------------------------------------------------------------- watch Ombrix vs Stockfish
+const MATCH_GAMES = __MATCH_GAMES__;
+let watchTimer = null, watchSaved = null;
+function nameOf(c) { return S.watch ? S.watch.names[c] : c === S.human ? "You" : "Ombrix"; }
+function stopWatchTimer() { if (watchTimer) { clearInterval(watchTimer); watchTimer = null; } }
+function gameLabel(g, i) {
+  const om = g.w === "Ombrix" ? "w" : "b";
+  const res = g.r === "1/2-1/2" ? "draw" : (g.r === "1-0") === (om === "w") ? "Ombrix won" : "Stockfish won";
+  return `${i + 1}. ${g.w} vs ${g.b}: ${res}, ${Math.ceil(g.m.length / 2)} moves`;
+}
+function setupWatch() {
+  const sel = document.getElementById("watchPick");
+  const groups = {};
+  MATCH_GAMES.forEach((g, i) => { (groups[g.e] = groups[g.e] || []).push(`<option value="${i}">${gameLabel(g, groups[g.e].length)}</option>`); });
+  sel.innerHTML = Object.entries(groups).map(([e, o]) => `<optgroup label="${e}">${o.join("")}</optgroup>`).join("");
+  const hint = () => { const g = MATCH_GAMES[+sel.value]; if (g) document.getElementById("watchHint").textContent = `${g.e}. ${g.tc}. ${g.why}`; };
+  sel.onchange = hint; hint();
+  document.getElementById("watchGo").onclick = () => enterWatch(+sel.value);
+  document.getElementById("wExit").onclick = () => exitWatch();
+  document.getElementById("wPlay").onclick = () => {
+    if (watchTimer) { stopWatchTimer(); draw(); return; }
+    if (shownPly() >= S.moves.length) view = 0;
+    if (review.mode === "summary") review.mode = "moves";
+    watchTimer = setInterval(() => {
+      if (!S.watch || shownPly() >= S.moves.length) { stopWatchTimer(); draw(); return; }
+      view = shownPly() + 1; knock(/x/.test(S.sans[view - 1]) ? "capture" : "move"); draw(true);
+    }, 1100);
+    draw();
+  };
+}
+function enterWatch(i) {
+  const g = MATCH_GAMES[i]; if (!g) return;
+  stopThinking(); closeCard(); stopWatchTimer(); premoves = []; selected = null;
+  if (!S.watch) watchSaved = JSON.parse(JSON.stringify(S));
+  const keep = { level: S.level, time: S.time, pick: S.pick, custom: S.custom, theme: S.theme, colors: S.colors, hints: false };
+  S = Object.assign({}, keep, { human: g.w === "Ombrix" ? "w" : "b", moves: [], sans: [], fens: [START], clocks: { w: 0, b: 0 }, result: null, lastScore: null, started: true, an: [] });
+  if (g.fen) { S.startFen = g.fen; S.fens = [g.fen]; }
+  const clean = x => x.replace(/[+#!?]/g, "");
+  for (const san of g.m) {
+    const inf = readInfo(S.moves.length);
+    let u = null;
+    for (const [uu, ss] of inf.moves) if (clean(ss) === clean(san)) { u = uu; break; }
+    if (!u) break;
+    S.moves.push(u); S.sans.push(inf.moves.get(u)); S.fens.push(readInfo(S.moves.length).fen);
+  }
+  info = readInfo(S.moves.length);
+  const om = g.w === "Ombrix" ? "w" : "b", sfc = om === "w" ? "b" : "w";
+  const title = g.r === "1/2-1/2" ? "Draw" : (g.r === "1-0") === (om === "w") ? "Ombrix wins" : "Stockfish wins";
+  S.result = { title, why: g.why };
+  S.watch = { names: { [om]: "Ombrix", [sfc]: "Stockfish" }, subs: { [om]: "Rust engine, 1 thread", [sfc]: g.e }, title: `${g.w} vs ${g.b}, ${g.r}` };
+  flipped = om === "b"; view = 0; review.mode = "moves";
+  showTab("paneReview");
+}
+function exitWatch(quiet) {
+  stopWatchTimer();
+  if (watchSaved) S = watchSaved; else delete S.watch;
+  delete S.watch; watchSaved = null;
+  flipped = S.human === "b"; view = null; review.on = false;
+  info = readInfo(S.moves.length);
+  if (!quiet) showTab("panePlay");
+}
+
 // ---------------------------------------------------------------- buttons
 function showTab(id) {
+  if (S.watch && id === "panePlay") { exitWatch(); return; }
   document.querySelectorAll(".tabs button").forEach(b => {
     b.classList.toggle("on", b.dataset.tab === id);
     document.getElementById(b.dataset.tab).classList.toggle("on", b.dataset.tab === id);
@@ -1500,6 +1581,7 @@ function setStatusNote(t) {
   if (!S.clocks || (!S.started && !S.moves.length)) { const t = tc(); S.clocks = { w: t.base * 1000, b: t.base * 1000 }; }
   flipped = S.human === "b";
   document.getElementById("loading").remove();
+  setupWatch();
   draw();
   lastTick = performance.now();
   requestAnimationFrame(tick);

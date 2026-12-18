@@ -10,5 +10,7 @@ wasm, out = sys.argv[1], sys.argv[2]
 page = (here / "board.html").read_text()
 data = base64.b64encode(pathlib.Path(wasm).read_bytes()).decode()
 pathlib.Path(out).parent.mkdir(parents=True, exist_ok=True)
-pathlib.Path(out).write_text(page.replace("__WASM_BASE64__", data))
+games = here / "match_games.json"
+games = games.read_text() if games.exists() else "[]"
+pathlib.Path(out).write_text(page.replace("__WASM_BASE64__", data).replace("__MATCH_GAMES__", games))
 print(f"wrote {out} ({len(data) // 1024} KB of engine)")

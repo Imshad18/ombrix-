@@ -4,7 +4,7 @@ Ombrix is a UCI chess engine written from scratch in Rust. It plugs into any che
 
 ## Play it in your browser
 
-`docs/index.html` is a full board page with the engine built in (compiled to WebAssembly). Open the file in any modern browser, or turn on GitHub Pages for the `docs` folder to play it online. Drag or click to move, unlimited premoves (right-click or Esc clears them), 10 strength levels, 15 preset time controls plus a custom one, board color themes, a hints mode with best-move arrow and evaluation bar (press H), takebacks, move list and PGN copy. The board resizes itself to fit any screen.
+`docs/index.html` is a full board page with the engine built in (compiled to WebAssembly). Open the file in any modern browser, or turn on GitHub Pages for the `docs` folder to play it online. Drag or click to move, unlimited premoves (right-click or Esc clears them), 10 strength levels, 15 preset time controls plus a custom one, board color themes, a hints mode with best-move arrow and evaluation bar (press H), takebacks, move list and PGN copy. After a game, the Review tab labels every move (brilliant, great, best, excellent, good, book, inaccuracy, mistake, miss, blunder), shows each side's accuracy and an evaluation graph, and says what the better move was. The board resizes itself to fit any screen.
 
 Rebuild the page after changing the engine:
 
@@ -12,6 +12,49 @@ Rebuild the page after changing the engine:
 rustup target add wasm32-unknown-unknown
 cargo build --release --target wasm32-unknown-unknown --lib
 python3 web/build.py target/wasm32-unknown-unknown/release/ombrix.wasm docs/index.html
+```
+
+## Watch Ombrix vs Stockfish
+
+The board page has a Watch mode. Open the New game tab, find "Watch Ombrix vs Stockfish", pick a game and press Watch this game, then Play. Every move gets a label, and "My game" takes you back to your own game. The games come from real test matches and are saved as PGN in `docs/games/`, so you can also load them into any chess program.
+
+To regenerate the list after a new match:
+
+```
+python3 web/pgn2json.py web/match_games.json "Stockfish 17.1 at full strength=docs/games/stockfish-full.pgn"
+python3 web/build.py target/wasm32-unknown-unknown/release/ombrix.wasm docs/index.html
+```
+
+## Results against Stockfish
+
+Test matches at 10 seconds plus 0.1 seconds a move, one thread and 32 MB hash for each engine, Stockfish 17.1:
+
+| Opponent | Ombrix wins | Losses | Draws |
+|---|---|---|---|
+| Stockfish set to 2600 Elo | 60 | 0 | 0 |
+| Stockfish set to 2900 Elo | 52 | 2 | 6 |
+| Stockfish set to 3190 Elo | 28 | 13 | 19 |
+| Stockfish at full strength | 1 | 42 | 22 (first 65 of 184 games, match still running) |
+
+Stockfish's Elo setting is tuned for slower games, so at this fast time control the limited Stockfish plays below its label. Full strength Stockfish is still clearly stronger than Ombrix.
+
+## Run it on Windows
+
+`bin/ombrix-windows-x64.exe` is a ready Windows build (needs a 64-bit CPU with AVX2, roughly 2015 or newer). To watch a live match against Stockfish on your PC:
+
+1. Download `ombrix-windows-x64.exe` from this repo.
+2. Download Stockfish for Windows from stockfishchess.org.
+3. Install Cute Chess (free, from the cutechess GitHub releases page).
+4. In Cute Chess open Tools, then Settings, then Engines, press +, and pick the Ombrix exe. Do the same for Stockfish.
+5. Open Game, then New. Set both players to CPU, pick Ombrix for one side and Stockfish for the other, choose a time control and press OK.
+
+Arena works the same way: Engines, then Install New Engine.
+
+To build the Windows file yourself from Linux:
+
+```
+rustup target add x86_64-pc-windows-gnu
+RUSTFLAGS="-C target-cpu=x86-64-v3" cargo build --release --target x86_64-pc-windows-gnu --bin ombrix
 ```
 
 ## What's inside
@@ -22,7 +65,7 @@ python3 web/build.py target/wasm32-unknown-unknown/release/ombrix.wasm docs/inde
 - Null move pruning, late move reductions, reverse futility pruning, razoring, ProbCut, late move pruning, SEE pruning, singular extensions, internal iterative reductions
 - Move ordering with killer moves, counter moves, history, capture history and continuation history
 - Correction history on the static evaluation
-- NNUE evaluation (768 inputs to 512 hidden per side, 8 output buckets, SCReLU), trained with the built-in trainer on Ombrix's own self-play data
+- NNUE evaluation (768 inputs to 512 hidden per side, 8 output buckets, SCReLU), trained with the built-in trainer on 247.8 million positions from the Lichess evaluation database (CC0), scored by Stockfish at depth 16 or more
 - Built-in self-play data generator and network trainer
 
 ## Build

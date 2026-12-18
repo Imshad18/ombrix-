@@ -24,6 +24,7 @@
   --stamp: #0f0d0b;
   --frame: #2f3a24;
   --sq: 72px;
+  --font: "Segoe UI", system-ui, -apple-system, "Helvetica Neue", Roboto, Ubuntu, "Noto Sans", Arial, sans-serif;
   accent-color: var(--ochre);
 }
 * { box-sizing: border-box; }
@@ -31,9 +32,10 @@
 html, body { margin: 0; height: 100%; overflow: hidden; overscroll-behavior: none; }
 body {
   background-color: var(--bg);
-  background-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='160' height='160'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='2' stitchTiles='stitch'/><feColorMatrix values='0 0 0 0 0.9  0 0 0 0 0.8  0 0 0 0 0.6  0 0 0 0.05 0'/></filter><rect width='160' height='160' filter='url(%23n)'/></svg>");
+  background-image: radial-gradient(ellipse at 50% 30%, #262119 0%, #1e1b17 70%);
   color: var(--ink);
-  font: 15px/1.4 "Iowan Old Style", "Palatino Linotype", Palatino, "Book Antiqua", Georgia, serif;
+  font: 15px/1.45 var(--font);
+  -webkit-font-smoothing: antialiased;
   -webkit-tap-highlight-color: transparent;
 }
 button { font: inherit; color: inherit; }
@@ -53,7 +55,7 @@ body.tall .page { flex-direction: column; justify-content: flex-start; padding: 
 .who .taken { font-size: 12px; color: var(--ink-soft); display: flex; align-items: center; gap: 1px; height: 18px; overflow: hidden; }
 .who .taken svg { width: 16px; height: 16px; margin-right: -5px; }
 .who .taken em { font-style: normal; margin-left: 8px; color: var(--ink-faint); }
-.clock { font: 600 22px/1 "Courier New", ui-monospace, monospace; padding: 8px 12px; min-width: 104px; text-align: right; border-radius: 4px; background: #3a342d; color: var(--ink-faint); border: 1px solid var(--line); }
+.clock { font: 600 22px/1 var(--font); font-variant-numeric: tabular-nums; letter-spacing: 0.02em; padding: 8px 12px; min-width: 104px; text-align: right; border-radius: 4px; background: #3a342d; color: var(--ink-faint); border: 1px solid var(--line); }
 .clock.on { background: var(--ink); color: #1e1b17; border-color: var(--ink); }
 .clock.low.on { background: var(--clay); color: #fff7ea; border-color: var(--clay); }
 .clock.hide { visibility: hidden; }
@@ -63,7 +65,7 @@ body.tall .page { flex-direction: column; justify-content: flex-start; padding: 
 .sq { position: absolute; width: var(--sq); height: var(--sq); }
 .sq.l { background: var(--light-sq); }
 .sq.d { background: var(--dark-sq); }
-.sq .coord { position: absolute; font: 600 calc(var(--sq) * 0.16)/1 Georgia, serif; pointer-events: none; }
+.sq .coord { position: absolute; font: 700 calc(var(--sq) * 0.155)/1 var(--font); pointer-events: none; }
 .sq.l .coord { color: var(--dark-sq); }
 .sq.d .coord { color: var(--light-sq); }
 .coord.r { top: 4%; left: 6%; }
@@ -83,7 +85,7 @@ body.tall .page { flex-direction: column; justify-content: flex-start; padding: 
 .evalbar.on { display: block; }
 .evalbar .fill { position: absolute; left: 0; right: 0; bottom: 0; background: #f3ead8; transition: height 0.35s ease; }
 .evalbar.flip .fill { bottom: auto; top: 0; }
-.evalbar span { position: absolute; left: 0; right: 0; text-align: center; font: 700 10px/1 Georgia, serif; }
+.evalbar span { position: absolute; left: 0; right: 0; text-align: center; font: 700 10px/1 var(--font); }
 .tg { display: flex; gap: 8px; align-items: center; margin-bottom: 5px; }
 .tg > span { width: 62px; flex: none; font-size: 12px; color: var(--ink-faint); }
 .custom { display: none; gap: 12px; margin-top: 8px; font-size: 13px; color: var(--ink-soft); align-items: center; flex-wrap: wrap; }
@@ -112,17 +114,17 @@ body.tall .page { flex-direction: column; justify-content: flex-start; padding: 
 
 .cover { position: absolute; inset: 0; z-index: 30; display: grid; place-items: center; background: rgba(20, 16, 12, 0.45); }
 .card { background: var(--ink); color: #241d17; padding: 22px 24px 18px; width: min(300px, 86%); border-radius: 4px; box-shadow: 6px 6px 0 var(--stamp); text-align: center; }
-.card h2 { margin: 0 0 2px; font: italic 600 30px/1.1 Georgia, serif; }
+.card h2 { margin: 0 0 4px; font: 700 26px/1.15 var(--font); }
 .card p { margin: 0 0 16px; color: #6d5d4c; }
 .card .row { display: flex; gap: 10px; justify-content: center; }
 
 .side { width: 320px; min-height: 0; flex: none; background: var(--panel); border: 1px solid var(--line); border-radius: 6px; box-shadow: 3px 3px 0 var(--stamp); display: flex; flex-direction: column; overflow: hidden; }
 .side header { padding: 14px 16px 10px; border-bottom: 1px solid var(--line); display: flex; align-items: center; gap: 10px; }
 .side header svg { width: 34px; height: 34px; flex: none; }
-.side header h1 { margin: 0; font: italic 600 26px/1 Georgia, serif; letter-spacing: 0.01em; }
+.side header h1 { margin: 0; font: 700 23px/1.1 var(--font); letter-spacing: 0.01em; }
 .side header p { margin: 2px 0 0; color: var(--ink-faint); font-size: 12.5px; }
 .sec { padding: 12px 16px; border-bottom: 1px solid var(--line); }
-.sec h3 { margin: 0 0 7px; font: 600 11.5px/1 Georgia, serif; text-transform: uppercase; letter-spacing: 0.12em; color: var(--ink-faint); }
+.sec h3 { margin: 0 0 7px; font: 700 11px/1 var(--font); text-transform: uppercase; letter-spacing: 0.1em; color: var(--ink-faint); }
 .pick { display: flex; flex-wrap: wrap; gap: 5px; }
 .pick button { all: unset; cursor: pointer; padding: 5px 9px; border: 1px solid var(--line); border-radius: 3px; color: var(--ink-soft); font-size: 13.5px; background: var(--panel-2); }
 .pick button:hover { color: var(--ink); border-color: #5d5447; }
@@ -130,7 +132,7 @@ body.tall .page { flex-direction: column; justify-content: flex-start; padding: 
 .pick.levels button { width: 26px; text-align: center; padding: 5px 0; }
 .hint { color: var(--ink-faint); font-size: 12.5px; margin-top: 6px; min-height: 17px; }
 
-.btn { all: unset; cursor: pointer; text-align: center; padding: 8px 14px; border-radius: 3px; font: 600 14px/1.2 Georgia, serif; letter-spacing: 0.02em; background: var(--panel-2); color: var(--ink); border: 1px solid #5a5045; box-shadow: 2px 2px 0 var(--stamp); }
+.btn { all: unset; cursor: pointer; text-align: center; padding: 8px 14px; border-radius: 3px; font: 600 14px/1.2 var(--font); letter-spacing: 0.01em; background: var(--panel-2); color: var(--ink); border: 1px solid #5a5045; box-shadow: 2px 2px 0 var(--stamp); }
 .btn:hover { background: #3c362f; }
 .btn:active { transform: translate(2px, 2px); box-shadow: none; }
 .btn.go { background: var(--clay); border-color: var(--clay-dark); color: #fff6e6; }
@@ -143,7 +145,7 @@ body.tall .page { flex-direction: column; justify-content: flex-start; padding: 
 
 .moves { flex: 1; min-height: 0; overflow-y: auto; padding: 6px 0; font-size: 14.5px; }
 .tabs { display: flex; border-bottom: 1px solid var(--line); flex: none; }
-.tabs button { all: unset; cursor: pointer; flex: 1; text-align: center; padding: 9px 0 8px; font: 600 13px/1 Georgia, serif; letter-spacing: 0.06em; text-transform: uppercase; color: var(--ink-faint); border-bottom: 3px solid transparent; }
+.tabs button { all: unset; cursor: pointer; flex: 1; text-align: center; padding: 9px 0 8px; font: 700 12.5px/1 var(--font); letter-spacing: 0.06em; text-transform: uppercase; color: var(--ink-faint); border-bottom: 3px solid transparent; }
 .tabs button.on { color: var(--ink); border-bottom-color: var(--clay); }
 .pane { display: none; flex-direction: column; flex: 1; min-height: 0; }
 .pane.on { display: flex; }
@@ -167,7 +169,7 @@ body.tall .evalbar span { font-size: 8px; }
 .moves span.m { cursor: pointer; padding: 1px 5px; border-radius: 3px; justify-self: start; }
 .moves span.m:hover { background: #3c362f; }
 .moves span.m.cur { background: var(--ink); color: #221c16; }
-.moves .empty { color: var(--ink-faint); padding: 8px 16px; font-style: italic; }
+.moves .empty { color: var(--ink-faint); padding: 8px 16px; }
 .nav { display: flex; gap: 6px; padding: 8px 12px; border-top: 1px solid var(--line); }
 .nav .btn { flex: 1; padding: 6px 0; box-shadow: none; }
 .status { flex: none; padding: 10px 16px 12px; color: var(--ink-soft); font-size: 13.5px; border-top: 1px solid var(--line); min-height: 42px; }
@@ -176,8 +178,66 @@ body.tall .evalbar span { font-size: 8px; }
 .foot label { display: flex; gap: 6px; align-items: center; cursor: pointer; }
 .foot a { color: var(--ochre); }
 
-.loading { position: fixed; inset: 0; display: grid; place-items: center; background: var(--bg); z-index: 99; font: italic 20px Georgia, serif; color: var(--ink-soft); }
+.loading { position: fixed; inset: 0; display: grid; place-items: center; background: var(--bg); z-index: 99; font: 600 18px var(--font); color: var(--ink-soft); }
 
+.pbadge { position: absolute; width: calc(var(--sq) * 0.4); height: calc(var(--sq) * 0.4); transform: translate(-70%, -30%); z-index: 6; pointer-events: none; filter: drop-shadow(1px 2px 0 rgba(0,0,0,0.3)); }
+.pbadge svg { width: 100%; height: 100%; display: block; }
+.moves span.m { display: inline-flex; align-items: center; gap: 4px; }
+.moves span.m .badge { width: 15px; height: 15px; flex: none; }
+#paneReview { min-height: 0; }
+.rvcoach { flex: none; padding: 12px 14px; border-bottom: 1px solid var(--line); min-height: 86px; }
+.rvcoach .cl { display: flex; gap: 11px; align-items: flex-start; }
+.rvcoach .ci { width: 38px; height: 38px; flex: none; border-radius: 50%; display: grid; place-items: center; background: var(--panel-2); }
+.rvcoach .ci svg { width: 38px; height: 38px; }
+.rvcoach .ci.wait { border: 3px solid var(--line); border-top-color: var(--ochre); animation: spin 0.9s linear infinite; }
+@keyframes spin { to { transform: rotate(360deg); } }
+.rvcoach b { font-size: 15px; display: block; line-height: 1.25; }
+.rvcoach p { margin: 3px 0 0; font-size: 13.5px; color: var(--ink-soft); line-height: 1.4; }
+.rvcoach p.accl { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; margin-top: 4px; }
+.rvcoach p.accl em { font-style: normal; font-weight: 700; color: var(--ink); background: var(--panel-2); border: 1px solid var(--line); border-radius: 3px; padding: 0 5px; margin-right: 2px; }
+.rvcoach .chip { font-style: normal; display: inline-flex; align-items: center; gap: 2px; font-size: 12.5px; font-weight: 700; }
+.rvcoach .chip .badge { width: 15px; height: 15px; }
+.rvcoach p.ev { color: var(--ink-faint); font-size: 12.5px; }
+.rvprog { flex: none; padding: 7px 14px 0; font-size: 12px; color: var(--ink-faint); }
+.rvprog b { display: block; height: 4px; background: var(--panel-2); border-radius: 2px; margin-top: 4px; overflow: hidden; }
+.rvprog i { display: block; height: 100%; background: var(--ochre); width: 0; transition: width 0.3s; }
+.rvgraph { flex: none; margin: 10px 14px 0; height: 60px; border-radius: 4px; overflow: hidden; cursor: pointer; box-shadow: 0 0 0 1px #0f0d0b; }
+.rvgraph svg { width: 100%; height: 100%; display: block; }
+.rvmodes { flex: none; display: flex; justify-content: space-between; align-items: center; gap: 8px; padding: 9px 14px; }
+.rvmodes .btn { padding: 5px 10px; font-size: 12.5px; box-shadow: none; }
+.rvbody { flex: 1; min-height: 0; overflow-y: auto; border-top: 1px solid var(--line); }
+.rvbody .moves.rv { overflow: visible; }
+.sum { padding: 6px 14px 8px; }
+.srow { display: grid; grid-template-columns: 1fr 64px 64px; align-items: center; font-size: 13.5px; padding: 1px 0; }
+.srow span:nth-child(n+2) { text-align: center; font-weight: 700; font-variant-numeric: tabular-nums; }
+.srow span:first-child { display: flex; align-items: center; gap: 8px; color: var(--ink-soft); }
+.srow .badge { width: 18px; height: 18px; }
+.srow.head span { font-weight: 700; color: var(--ink); font-size: 13px; line-height: 1.1; }
+.srow.head small { display: block; font-weight: 400; color: var(--ink-faint); font-size: 11px; }
+.srow.acc { padding: 4px 0 6px; margin-bottom: 4px; border-bottom: 1px solid var(--line); }
+.srow.acc em { font-style: normal; font-size: 18px; color: var(--ink); background: var(--panel-2); border: 1px solid var(--line); border-radius: 4px; padding: 2px 6px; display: inline-block; }
+body.short .side header { display: none; }
+body.short .rvcoach { min-height: 0; padding: 7px 12px; }
+body.short .rvcoach p.ev { display: none; }
+body.short .rvgraph { height: 36px; margin-top: 6px; }
+body.short .rvmodes { padding: 5px 12px; }
+body.short .rvprog { padding: 4px 12px 0; }
+body.tall .rvcoach { min-height: 0; padding: 7px 10px; }
+body.tall .rvcoach .ci, body.tall .rvcoach .ci svg { width: 28px; height: 28px; }
+body.tall .rvcoach b { font-size: 13.5px; }
+body.tall .rvcoach p { font-size: 12.5px; margin-top: 1px; }
+body.tall .rvcoach p.ev { display: none; }
+body.tall .rvgraph { height: 34px; margin: 6px 10px 0; }
+body.tall .rvmodes { padding: 5px 10px; }
+body.tall .rvmodes { gap: 4px; padding: 5px 8px; }
+body.tall .rvmodes .pick { gap: 3px; }
+body.tall .rvmodes .pick button { padding: 3px 6px; font-size: 11.5px; }
+body.tall .rvmodes .btn { padding: 3px 6px; font-size: 11.5px; white-space: nowrap; }
+body.tall .tabs button { font-size: 11.5px; white-space: nowrap; padding: 8px 0 7px; }
+.rvmodes .pick { flex-wrap: nowrap; }
+body.tall .rvprog { padding: 5px 10px 0; }
+body.tall .rvbody .moves.rv { display: block; height: auto; white-space: normal; overflow: visible; }
+body.tall .rvbody .moves.rv .r { display: grid; }
 </style>
 </head>
 <body>
@@ -197,9 +257,9 @@ body.tall .evalbar span { font-size: 8px; }
   <aside class="side">
     <header>
       <span id="logo"></span>
-      <div><h1>Ombrix</h1><p>Rust chess engine, running in your browser</p></div>
+      <div><h1>Ombrix</h1><p>Chess engine in your browser</p></div>
     </header>
-    <nav class="tabs"><button data-tab="panePlay" class="on">Game</button><button data-tab="paneSetup">New game</button></nav>
+    <nav class="tabs"><button data-tab="panePlay" class="on">Game</button><button data-tab="paneReview" id="tabReview" style="display:none">Review</button><button data-tab="paneSetup">New game</button></nav>
     <div class="pane" id="paneSetup">
     <div class="sec">
       <h3>Strength</h3>
@@ -222,6 +282,19 @@ body.tall .evalbar span { font-size: 8px; }
       <div class="custom" id="customColors"><label>Light <input type="color" id="cLight"></label><label>Dark <input type="color" id="cDark"></label></div>
     </div>
     <div class="sec" style="border-bottom:0"><button class="btn go" id="newGame" style="width:100%">Start new game</button></div>
+    </div>
+    <div class="pane" id="paneReview">
+      <div class="rvcoach" id="rvCoach"></div>
+      <div class="rvprog" id="rvProgress"><span></span><b><i></i></b></div>
+      <div class="rvgraph" id="rvGraph" title="Click to jump to a move"></div>
+      <div class="rvmodes"><div class="pick" id="rvModes"><button data-m="summary">Summary</button><button data-m="moves">Moves</button></div><button class="btn" id="rvBest" title="Show the better move with a green arrow">Best move</button></div>
+      <div class="rvbody" id="rvBody"></div>
+      <div class="nav">
+        <button class="btn" data-nav="first" title="Start">&#8676;</button>
+        <button class="btn" data-nav="-1" title="Back">&#8592;</button>
+        <button class="btn" data-nav="1" title="Forward">&#8594;</button>
+        <button class="btn" data-nav="last" title="End">&#8677;</button>
+      </div>
     </div>
     <div class="pane on" id="panePlay">
     <div class="moves" id="moves"></div>
@@ -292,13 +365,13 @@ const SHAPES = {
       <path class="d" d="M15.6 29c3.6-1.2 10.2-1.2 13.8 0"/>`
 };
 const PAL = {
-  w: { fill: "#f7eedc", ink: "#2a221c", det: "#2a221c" },
-  b: { fill: "#2e2824", ink: "#0f0c0a", det: "#d8c9ac" }
+  w: { fill: "#fbf6ec", ink: "#231d18", det: "#231d18", sw: 1.5 },
+  b: { fill: "#3d3833", ink: "#f4ecdc", det: "#f4ecdc", sw: 1.5 }
 };
 function pieceSvg(color, type) {
   const c = PAL[color];
   return `<svg viewBox="0 0 45 45" xmlns="http://www.w3.org/2000/svg"><g stroke-linejoin="round" stroke-linecap="round">` +
-    SHAPES[type].replace(/class="b"/g, `fill="${c.fill}" stroke="${c.ink}" stroke-width="1.5"`)
+    SHAPES[type].replace(/class="b"/g, `fill="${c.fill}" stroke="${c.ink}" stroke-width="${c.sw}"`)
       .replace(/class="d"/g, `fill="none" stroke="${c.det}" stroke-width="1.3"`)
       .replace(/class="e"/g, `fill="${c.det}"`) + `</g></svg>`;
 }
@@ -328,6 +401,10 @@ onmessage = async (e) => {
     const out = call(ex.ombrix_think, m.req, m.level, m.ms, m.seed);
     postMessage({ type: "move", token: m.token, out });
   }
+  if (m.type === "analyse") {
+    const out = call(ex.ombrix_analyse, m.req, m.nodes);
+    postMessage({ type: "analysed", ply: m.ply, req: m.req, out });
+  }
 };`;
 
 function b64ToBytes(s) {
@@ -341,66 +418,97 @@ function engineCall(fnName, req, ...a) {
   const n = ex[fnName](r.length, ...a);
   return dec.decode(new Uint8Array(ex.memory.buffer, p, n).slice());
 }
-// ---------------------------------------------------------------- hints
-let hintWorker = null, hintReady = false, hint = null, hintAsked = null, hintToken = 0;
-function startHintWorker() {
-  if (hintWorker) hintWorker.terminate();
-  hintReady = false;
-  hintWorker = new Worker(URL.createObjectURL(new Blob([WORKER_SRC], { type: "text/javascript" })));
-  hintWorker.onmessage = e => {
+// ---------------------------------------------------------------- coach
+// One background engine checks every position of the game. Its answers feed
+// the hints, the evaluation bar and the game review.
+const REVIEW_NODES = 300000;
+const BOOK_LINES = ["e2e4 e7e5 g1f3 b8c6 f1b5 a7a6 b5a4 g8f6 e1g1 f8e7 f1e1 b7b5 a4b3 d7d6 c2c3 e8g8","e2e4 e7e5 g1f3 b8c6 f1b5 a7a6 b5a4 g8f6 e1g1 f6e4 d2d4 b7b5 a4b3 d7d5","e2e4 e7e5 g1f3 b8c6 f1b5 g8f6 e1g1 f6e4 d2d4 e4d6 b5c6 d7c6 d4e5 d6f5","e2e4 e7e5 g1f3 b8c6 f1b5 a7a6 b5c6 d7c6 e1g1 f7f6","e2e4 e7e5 g1f3 b8c6 f1c4 f8c5 c2c3 g8f6 d2d3 d7d6 e1g1 e8g8","e2e4 e7e5 g1f3 b8c6 f1c4 g8f6 d2d3 f8e7 e1g1 e8g8","e2e4 e7e5 g1f3 b8c6 f1c4 g8f6 f3g5 d7d5 e4d5 c6a5 c4b5 c7c6","e2e4 e7e5 g1f3 b8c6 f1c4 f8c5 b2b4 c5b4 c2c3 b4a5 d2d4","e2e4 e7e5 g1f3 b8c6 d2d4 e5d4 f3d4 g8f6 d4c6 b7c6 e4e5","e2e4 e7e5 g1f3 b8c6 d2d4 e5d4 f3d4 f8c5 c1e3 d8f6 c2c3","e2e4 e7e5 g1f3 b8c6 b1c3 g8f6 f1b5 f8b4 e1g1 e8g8 d2d3 d7d6","e2e4 e7e5 g1f3 g8f6 f3e5 d7d6 e5f3 f6e4 d2d4 d6d5 f1d3","e2e4 e7e5 g1f3 d7d6 d2d4 g8f6 b1c3 b8d7 f1c4 f8e7","e2e4 e7e5 f2f4 e5f4 g1f3 g7g5 h2h4 g5g4 f3e5","e2e4 e7e5 b1c3 g8f6 f2f4 d7d5 f4e5 f6e4","e2e4 e7e5 f1c4 g8f6 d2d3 c7c6 g1f3 d7d5 c4b3","e2e4 c7c5 g1f3 d7d6 d2d4 c5d4 f3d4 g8f6 b1c3 a7a6 c1e3 e7e5 d4b3 c8e6","e2e4 c7c5 g1f3 d7d6 d2d4 c5d4 f3d4 g8f6 b1c3 a7a6 c1g5 e7e6 f2f4 f8e7","e2e4 c7c5 g1f3 d7d6 d2d4 c5d4 f3d4 g8f6 b1c3 g7g6 c1e3 f8g7 f2f3 e8g8 d1d2 b8c6","e2e4 c7c5 g1f3 b8c6 d2d4 c5d4 f3d4 g8f6 b1c3 e7e5 d4b5 d7d6 c1g5 a7a6 b5a3 b7b5","e2e4 c7c5 g1f3 e7e6 d2d4 c5d4 f3d4 b8c6 b1c3 d8c7 c1e3 a7a6","e2e4 c7c5 g1f3 e7e6 d2d4 c5d4 f3d4 a7a6 f1d3 g8f6 e1g1","e2e4 c7c5 g1f3 b8c6 f1b5 g7g6 e1g1 f8g7 f1e1","e2e4 c7c5 b1c3 b8c6 g2g3 g7g6 f1g2 f8g7 d2d3 d7d6","e2e4 c7c5 c2c3 g8f6 e4e5 f6d5 d2d4 c5d4 g1f3 b8c6","e2e4 c7c5 c2c3 d7d5 e4d5 d8d5 d2d4 g8f6 g1f3","e2e4 e7e6 d2d4 d7d5 b1c3 f8b4 e4e5 c7c5 a2a3 b4c3 b2c3 g8e7","e2e4 e7e6 d2d4 d7d5 b1c3 g8f6 c1g5 f8e7 e4e5 f6d7","e2e4 e7e6 d2d4 d7d5 b1d2 g8f6 e4e5 f6d7 f1d3 c7c5 c2c3 b8c6","e2e4 e7e6 d2d4 d7d5 e4e5 c7c5 c2c3 b8c6 g1f3 d8b6 a2a3","e2e4 e7e6 d2d4 d7d5 e4d5 e6d5 g1f3 g8f6 f1d3","e2e4 c7c6 d2d4 d7d5 b1c3 d5e4 c3e4 c8f5 e4g3 f5g6 h2h4 h7h6 g1f3 b8d7","e2e4 c7c6 d2d4 d7d5 e4e5 c8f5 g1f3 e7e6 f1e2 c6c5","e2e4 c7c6 d2d4 d7d5 e4d5 c6d5 c2c4 g8f6 b1c3 e7e6","e2e4 d7d5 e4d5 d8d5 b1c3 d5a5 d2d4 g8f6 g1f3 c8f5","e2e4 d7d5 e4d5 g8f6 d2d4 f6d5 g1f3 g7g6","e2e4 d7d6 d2d4 g8f6 b1c3 g7g6 f2f4 f8g7 g1f3 e8g8","e2e4 g7g6 d2d4 f8g7 b1c3 d7d6 c1e3 a7a6","e2e4 g8f6 e4e5 f6d5 d2d4 d7d6 g1f3 c8g4 f1e2 e7e6","e2e4 b8c6 d2d4 d7d5 b1c3 d5e4 d4d5 c6e5","d2d4 d7d5 c2c4 e7e6 b1c3 g8f6 c1g5 f8e7 e2e3 e8g8 g1f3 h7h6","d2d4 d7d5 c2c4 e7e6 g1f3 g8f6 g2g3 f8e7 f1g2 e8g8 e1g1 d5c4","d2d4 d7d5 c2c4 c7c6 g1f3 g8f6 b1c3 d5c4 a2a4 c8f5 e2e3 e7e6","d2d4 d7d5 c2c4 c7c6 g1f3 g8f6 e2e3 c8f5 b1c3 e7e6","d2d4 d7d5 c2c4 d5c4 g1f3 g8f6 e2e3 e7e6 f1c4 c7c5 e1g1 a7a6","d2d4 d7d5 c2c4 b8c6 g1f3 c8g4 c4d5 g4f3 g2f3 d8d5","d2d4 d7d5 c2c4 e7e5 d4e5 d5d4 g1f3 b8c6 g2g3","d2d4 d7d5 c1f4 g8f6 e2e3 e7e6 g1f3 c7c5 c2c3 b8c6 b1d2 f8d6","d2d4 d7d5 g1f3 g8f6 e2e3 e7e6 f1d3 c7c5 b2b3 b8c6 e1g1 f8d6 c1b2","d2d4 d7d5 g1f3 g8f6 c1g5 e7e6 e2e3 f8e7","d2d4 g8f6 c2c4 g7g6 b1c3 f8g7 e2e4 d7d6 g1f3 e8g8 f1e2 e7e5 e1g1 b8c6 d4d5 c6e7","d2d4 g8f6 c2c4 g7g6 b1c3 d7d5 c4d5 f6d5 e2e4 d5c3 b2c3 f8g7 g1f3 c7c5","d2d4 g8f6 c2c4 e7e6 b1c3 f8b4 e2e3 e8g8 f1d3 d7d5 g1f3 c7c5 e1g1","d2d4 g8f6 c2c4 e7e6 b1c3 f8b4 d1c2 e8g8 a2a3 b4c3 c2c3","d2d4 g8f6 c2c4 e7e6 g1f3 b7b6 g2g3 c8a6 b2b3 f8b4 c1d2 b4e7","d2d4 g8f6 c2c4 e7e6 g2g3 d7d5 f1g2 f8e7 g1f3 e8g8 e1g1 d5c4","d2d4 g8f6 c2c4 c7c5 d4d5 b7b5 c4b5 a7a6 b5a6 c8a6","d2d4 g8f6 c2c4 c7c5 d4d5 e7e6 b1c3 e6d5 c4d5 d7d6 e2e4 g7g6","d2d4 g8f6 c2c4 e7e5 d4e5 f6g4 c1f4 b8c6 g1f3 f8b4","d2d4 g8f6 c1g5 f6e4 g5f4 c7c5 f2f3 d8a5 c2c3 e4f6","d2d4 g8f6 g1f3 g7g6 c1f4 f8g7 e2e3 e8g8 f1e2 d7d6","d2d4 f7f5 g2g3 g8f6 f1g2 g7g6 g1f3 f8g7 e1g1 e8g8 c2c4 d7d6","d2d4 f7f5 c2c4 g8f6 b1c3 e7e6 g1f3 f8e7","d2d4 e7e6 c2c4 b7b6 e2e4 c8b7","d2d4 d7d6 g1f3 c8g4 c2c4 b8d7","c2c4 e7e5 b1c3 g8f6 g1f3 b8c6 g2g3 d7d5 c4d5 f6d5 f1g2 d5b6 e1g1 f8e7","c2c4 e7e5 g2g3 g8f6 f1g2 d7d5 c4d5 f6d5 b1c3 d5b6","c2c4 g8f6 b1c3 e7e6 e2e4 d7d5 e4e5 d5d4","c2c4 c7c5 b1c3 b8c6 g2g3 g7g6 f1g2 f8g7 g1f3 e7e6 e1g1 g8e7","c2c4 e7e6 b1c3 d7d5 d2d4 g8f6","c2c4 g8f6 g2g3 e7e6 f1g2 d7d5 g1f3 d5c4 d1a4 b8d7","g1f3 d7d5 g2g3 g8f6 f1g2 c7c6 e1g1 c8g4 d2d3 b8d7","g1f3 g8f6 c2c4 g7g6 b1c3 f8g7 e2e4 d7d6 d2d4 e8g8","g1f3 d7d5 c2c4 d5d4 b2b4 g7g6","g2g3 d7d5 f1g2 g8f6 g1f3 c7c6 e1g1 c8g4","b2b3 e7e5 c1b2 b8c6 e2e3 d7d5 f1b5 f8d6","f2f4 d7d5 g1f3 g8f6 e2e3 g7g6","e2e4 e7e5 g1f3 b8c6 f1c4 f8c5 e1g1 g8f6 d2d3 d7d6 c2c3 a7a6","e2e4 e7e5 g1f3 b8c6 f1b5 c6d4 f3d4 e5d4 e1g1 f8c5","e2e4 e7e5 g1f3 b8c6 f1b5 f7f5 b1c3 f5e4 c3e4 d7d5","e2e4 e7e5 g1f3 b8c6 f1c4 c6d4 f3e5 d8g5","e2e4 e7e5 g1f3 b8c6 d2d4 e5d4 c2c3 d4c3 f1c4 c3b2 c1b2","e2e4 e7e5 d2d4 e5d4 d1d4 b8c6 d4e3 g8f6 b1c3 f8b4","e2e4 c7c5 g1f3 d7d6 f1b5 c8d7 b5d7 d8d7 e1g1 b8c6 c2c3 g8f6","e2e4 c7c5 d2d4 c5d4 c2c3 d4c3 b1c3 b8c6 g1f3 d7d6 f1c4 e7e6","e2e4 c7c5 g1f3 g7g6 d2d4 c5d4 f3d4 b8c6 c2c4 f8g7 c1e3 g8f6 b1c3 e8g8","e2e4 c7c5 f2f4 d7d5 e4d5 g8f6","d2d4 d7d5 c2c4 e7e6 b1c3 c7c5 c4d5 e6d5 g1f3 b8c6 g2g3 g8f6 f1g2 f8e7 e1g1 e8g8","d2d4 g8f6 c2c4 g7g6 g2g3 f8g7 f1g2 e8g8 b1c3 d7d6 g1f3 b8d7 e1g1 e7e5","d2d4 g8f6 c2c4 e7e6 g1f3 d7d5 b1c3 f8e7 c1f4 e8g8 e2e3 c7c5","d2d4 g8f6 g1f3 e7e6 c2c4 f8b4 c1d2 d8e7 g2g3 b8c6","d2d4 g7g6 c2c4 f8g7 b1c3 d7d6 e2e4 b8c6"];
+const BOOK = new Set();
+for (const l of BOOK_LINES) { const m = l.split(" "); for (let i = 1; i <= m.length; i++) BOOK.add(m.slice(0, i).join(" ")); }
+let coach = null, coachReady = false, coachBusy = null;
+function startCoach() {
+  if (coach) coach.terminate();
+  coachReady = false; coachBusy = null;
+  coach = new Worker(URL.createObjectURL(new Blob([WORKER_SRC], { type: "text/javascript" })));
+  coach.onmessage = e => {
     const m = e.data;
-    if (m.type === "ready") { hintReady = true; updateHint(); return; }
-    if (m.type !== "move" || m.token !== hintToken) return;
-    const parts = m.out.split(" "), u = parts[1], score = +parts[3];
-    const ply = hintAsked.ply, inf = ply === S.moves.length ? info : readInfo(ply);
-    const stm = turnOf(S.fens[ply]);
-    hint = { key: hintAsked.key, uci: u, san: (inf.moves.get(u) || u), white: stm === "w" ? score : -score };
-    hintAsked = null;
-    draw();
+    if (m.type === "ready") { coachReady = true; pumpCoach(); return; }
+    if (m.type !== "analysed") return;
+    coachBusy = null;
+    const ply = m.ply;
+    if (posString(ply) === m.req && ply < S.fens.length) {
+      const t = m.out.split(" "), r = {};
+      for (let i = 0; i + 1 < t.length; i += 2) r[t[i]] = t[i + 1];
+      const inf = readInfo(ply);
+      S.an[ply] = { key: m.req, best: r.best === "none" ? null : r.best, san: r.best === "none" ? null : (inf.moves.get(r.best) || r.best),
+        score: +r.score, second: r.second === "none" ? null : +r.second, legal: +r.legal, sac: +r.sac || 0, sacp: r.sacp || "-", check: inf.check };
+      save();
+      draw();
+    }
+    pumpCoach();
   };
-  hintWorker.postMessage({ type: "init", module: wasmModule });
+  coach.postMessage({ type: "init", module: wasmModule });
 }
+function haveAn(ply) { const a = S.an[ply]; return !!(a && a.key === posString(ply)); }
 function hintWanted() {
   if (!S.hints || S.result && view === null) return false;
   if (view !== null) return true;
   return myTurn() && info && info.status === "play";
 }
-function updateHint() {
-  if (!hintWanted() || !hintWorker || !hintReady) return;
-  const ply = shownPly(), key = posString(ply);
-  if (hint && hint.key === key) return;
-  if (hintAsked && hintAsked.key === key) return;
-  const inf = ply === S.moves.length ? info : readInfo(ply);
-  if (!inf || inf.status !== "play") return;
-  hintAsked = { key, ply };
-  hintWorker.postMessage({ type: "think", token: ++hintToken, req: key, level: 10, ms: 1200, seed: 1 });
+// Pick the next position to check: what is on screen first, then the rest
+// of the game in order.
+function pumpCoach() {
+  if (!coach || !coachReady || coachBusy !== null) return;
+  const n = S.moves.length, want = [];
+  const shown = shownPly();
+  if (hintWanted() || reviewing()) { want.push(shown); if (shown > 0) want.push(shown - 1); }
+  for (let i = 0; i <= n; i++) want.push(i);
+  for (const ply of want) {
+    if (ply < 0 || ply > n || haveAn(ply)) continue;
+    coachBusy = ply;
+    coach.postMessage({ type: "analyse", ply, req: posString(ply), nodes: REVIEW_NODES });
+    return;
+  }
+}
+function updateHint() { pumpCoach(); }
+function shownHint() {
+  const ply = shownPly();
+  if (!S.hints || !haveAn(ply) || !S.an[ply].best) return null;
+  if (view === null && !myTurn()) return null;
+  return S.an[ply];
 }
 function toggleHints() {
   S.hints = !S.hints; save();
-  if (!S.hints) { hint = null; hintAsked = null; }
   fit(); draw();
 }
+const MATE = 31000, MATE_LINE = MATE - 1000;
+function whiteScoreAt(ply) {
+  if (!haveAn(ply)) return null;
+  const a = S.an[ply];
+  return turnOf(S.fens[ply]) === "w" ? a.score : -a.score;
+}
 function evalWords(w) {
-  if (Math.abs(w) > 30000 - 600) return w > 0 ? "White has a forced mate." : "Black has a forced mate.";
+  if (Math.abs(w) > MATE_LINE) return w > 0 ? "White has a forced mate." : "Black has a forced mate.";
   const p = (w / 100).toFixed(1);
   if (Math.abs(w) < 30) return `About level (${w >= 0 ? "+" : ""}${p}).`;
   return `${w > 0 ? "White" : "Black"} is better by ${Math.abs(w / 100).toFixed(1)}.`;
 }
 function currentWhiteScore() {
-  const key = posString(shownPly());
-  if (hint && hint.key === key) return hint.white;
+  const w = whiteScoreAt(shownPly());
+  if (w !== null) return w;
   if (view === null && S.lastScore !== null && S.moves.length) return (S.human === "w" ? -1 : 1) * S.lastScore;
   return null;
 }
+function evalBarOn() { return S.hints || reviewing(); }
 function drawEvalBar() {
   const bar = document.getElementById("evalbar");
-  bar.classList.toggle("on", S.hints);
+  bar.classList.toggle("on", evalBarOn());
   bar.classList.toggle("flip", flipped);
-  if (!S.hints) return;
+  if (!evalBarOn()) return;
   const w = currentWhiteScore();
   let pct = 50, label = "0.0";
   if (w !== null) {
-    if (Math.abs(w) > 30000 - 600) { pct = w > 0 ? 100 : 0; label = "M"; }
+    if (Math.abs(w) > MATE_LINE) { pct = w > 0 ? 100 : 0; label = "M" + Math.ceil((MATE - Math.abs(w)) / 2); }
     else { pct = 50 + 50 * (2 / (1 + Math.exp(-w / 300)) - 1); label = Math.abs(w / 100).toFixed(1); }
   }
   pct = Math.max(3, Math.min(97, pct));
@@ -412,11 +520,9 @@ function drawEvalBar() {
   const atBottom = whiteAhead !== flipped;
   t.style.top = atBottom ? "auto" : "5px"; t.style.bottom = atBottom ? "5px" : "auto";
 }
-function hintArrowSvg(ply) {
-  if (!S.hints || !hint || hint.key !== posString(ply)) return "";
-  if (view === null && !myTurn()) return "";
+function arrowSvg(uci, color) {
   const c = i => { const p = sqPos(i); return [p.x + 0.5, p.y + 0.5]; };
-  const f = sqIdx(hint.uci.slice(0, 2)), t = sqIdx(hint.uci.slice(2, 4));
+  const f = sqIdx(uci.slice(0, 2)), t = sqIdx(uci.slice(2, 4));
   const [x1, y1] = c(f), [x2, y2] = c(t);
   let pts = [[x1, y1], [x2, y2]];
   const dx = Math.abs(x2 - x1), dy = Math.abs(y2 - y1);
@@ -426,9 +532,209 @@ function hintArrowSvg(ply) {
   const line = pts.slice(0, -1).map(p => p.join(",")).join(" ") + ` ${ex},${ey}`;
   const nx = -uy, ny = ux, hw = 0.26;
   const tri = `${x2 - ux * 0.08},${y2 - uy * 0.08} ${ex + nx * hw},${ey + ny * hw} ${ex - nx * hw},${ey - ny * hw}`;
-  return `<svg class="arrows" viewBox="0 0 8 8"><g fill="rgba(222, 120, 30, 0.82)" stroke="rgba(222, 120, 30, 0.82)">` +
-    `<polyline points="${line}" fill="none" stroke-width="0.17" stroke-linejoin="round" stroke-linecap="round"/>` +
-    `<polygon points="${tri}" stroke-width="0.04" stroke-linejoin="round"/></g></svg>`;
+  return `<g fill="${color}" stroke="${color}"><polyline points="${line}" fill="none" stroke-width="0.17" stroke-linejoin="round" stroke-linecap="round"/>` +
+    `<polygon points="${tri}" stroke-width="0.04" stroke-linejoin="round"/></g>`;
+}
+function arrowsSvg(ply) {
+  let g = "";
+  const h = shownHint();
+  if (h) g += arrowSvg(h.best, "rgba(222, 120, 30, 0.82)");
+  const r = reviewing() && review.showBest && ply > 0 ? judge(ply) : null;
+  if (r && r.bestUci && r.bestUci !== S.moves[ply - 1]) g += arrowSvg(r.bestUci, "rgba(92, 140, 48, 0.85)");
+  return g ? `<svg class="arrows" viewBox="0 0 8 8">${g}</svg>` : "";
+}
+
+// ---------------------------------------------------------------- review
+// Each move gets a label from how much it changed the mover's chance of
+// winning compared with the engine's best move.
+const KINDS = {
+  brilliant:  { name: "Brilliant", col: "#cc4a95", mark: "!!" },
+  great:      { name: "Great", col: "#2e8b6b", mark: "!" },
+  best:       { name: "Best", col: "#6f9a32", mark: "star" },
+  excellent:  { name: "Excellent", col: "#8fae45", mark: "tick2" },
+  good:       { name: "Good", col: "#9aa078", mark: "tick" },
+  book:       { name: "Book", col: "#a5835e", mark: "book" },
+  inaccuracy: { name: "Inaccuracy", col: "#d9a92a", mark: "?!" },
+  mistake:    { name: "Mistake", col: "#e07b2c", mark: "?" },
+  miss:       { name: "Miss", col: "#c4573d", mark: "x" },
+  blunder:    { name: "Blunder", col: "#c42f28", mark: "??" }
+};
+const KIND_ORDER = ["brilliant", "great", "best", "excellent", "good", "book", "inaccuracy", "mistake", "miss", "blunder"];
+function badgeSvg(kind) {
+  const k = KINDS[kind]; let g = "";
+  const txt = t => `<text x="12" y="16.6" text-anchor="middle" font-family="Segoe UI, system-ui, Arial, sans-serif" font-weight="800" font-size="${t.length > 1 ? 12 : 14}" fill="#fff" letter-spacing="-0.5">${t}</text>`;
+  if (k.mark === "star") g = `<path d="M12 5.2l2 4.3 4.6.5-3.4 3.1 1 4.6-4.2-2.4-4.2 2.4 1-4.6L5.4 10l4.6-.5z" fill="#fff"/>`;
+  else if (k.mark === "tick") g = `<path d="M7.4 12.4l3.1 3.1 6.1-6.6" fill="none" stroke="#fff" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/>`;
+  else if (k.mark === "tick2") g = `<path d="M6 12.6l2.8 2.8 5.4-5.9M11.6 15.2l.3.3 5.6-6.1" fill="none" stroke="#fff" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"/>`;
+  else if (k.mark === "book") g = `<path d="M12 8.4c-1.6-1.2-3.6-1.5-5.6-1.2v8.8c2-.3 4 0 5.6 1.2 1.6-1.2 3.6-1.5 5.6-1.2V7.2c-2-.3-4 0-5.6 1.2zM12 8.4v8.8" fill="none" stroke="#fff" stroke-width="1.7" stroke-linejoin="round"/>`;
+  else if (k.mark === "x") g = `<path d="M8.3 8.3l7.4 7.4M15.7 8.3l-7.4 7.4" stroke="#fff" stroke-width="2.6" stroke-linecap="round"/>`;
+  else g = txt(k.mark);
+  return `<svg viewBox="0 0 24 24" class="badge"><circle cx="12" cy="12" r="11" fill="${k.col}" stroke="#1b1612" stroke-width="1.4"/>${g}</svg>`;
+}
+function winPct(cp) {
+  if (cp > MATE_LINE) return 100; if (cp < -MATE_LINE) return 0;
+  return 100 / (1 + Math.exp(-0.00368208 * cp));
+}
+const PIECE_WORDS = [[900, "the queen"], [450, "a rook"], [270, "a piece"], [80, "a pawn"]];
+function materialWords(v, p) {
+  const byPiece = { q: "the queen", r: "a rook", b: "a bishop", n: "a knight", p: "a pawn" };
+  if (p && byPiece[p]) return byPiece[p];
+  for (const [t, w] of PIECE_WORDS) if (v >= t) return w; return "some material";
+}
+let review = { on: false, showBest: true, mode: "summary" };
+function reviewing() { return review.on && !!S.result; }
+// Label the move that led to position `ply` (1 based).
+function judge(ply) {
+  if (ply < 1 || ply > S.moves.length || !haveAn(ply - 1)) return null;
+  const pre = S.an[ply - 1], u = S.moves[ply - 1];
+  const mover = turnOf(S.fens[ply - 1]), them = mover === "w" ? "Black" : "White", me = mover === "w" ? "White" : "Black";
+  const san = S.sans[ply - 1];
+  const out = { kind: null, mover, san, bestUci: pre.best, bestSan: pre.san, text: "", reply: null };
+  if (BOOK.has(S.moves.slice(0, ply).join(" "))) { out.kind = "book"; out.text = `${san} is a well known opening move.`; out.acc = 100; return out; }
+  if (!haveAn(ply)) return null;
+  const post = S.an[ply];
+  const after = -post.score;                 // mover's view
+  const best = u === pre.best ? Math.max(pre.score, after) : pre.score;
+  const wBest = winPct(best), wAfter = winPct(after);
+  const loss = u === pre.best ? 0 : Math.max(0, wBest - wAfter);
+  out.loss = loss; out.wBefore = wBest; out.wAfter = wAfter;
+  out.acc = Math.max(0, Math.min(100, 103.1668 * Math.exp(-0.04354 * loss) - 3.1669));
+  if (post.best) out.reply = { uci: post.best, san: post.san };
+  const prev = ply >= 2 ? judgeKind(ply - 1) : null;
+  const wasRecapture = ply >= 2 && u.slice(2, 4) === S.moves[ply - 2].slice(2, 4) && S.sans[ply - 1].includes("x");
+  let kind;
+  if (loss <= 0.3 || u === pre.best) kind = "best";
+  else if (loss < 2) kind = "excellent";
+  else if (loss < 5) kind = "good";
+  else if (loss < 10) kind = "inaccuracy";
+  else if (loss < 20) kind = "mistake";
+  else kind = "blunder";
+  if ((kind === "mistake" || kind === "blunder") && (prev === "mistake" || prev === "blunder" || prev === "miss") && wBest >= 70 && wAfter >= 30) kind = "miss";
+  if ((kind === "best" || kind === "excellent") && post.sac >= 150 && !pre.check && wAfter >= 50 && wBest <= 96) kind = "brilliant";
+  else if (kind === "best" && pre.legal > 1 && pre.second !== null && !wasRecapture && wBest >= 35 && wBest <= 96 && wBest - winPct(pre.second) >= 15) kind = "great";
+  out.kind = kind;
+  // what happened, in plain words
+  const lead = mover === S.human ? "You" : "Ombrix";
+  const replyLine = () => {
+    if (!out.reply) return "";
+    if (after < -MATE_LINE) return ` ${them} now has a forced mate, starting with ${out.reply.san}.`;
+    if (post.sac >= 80) return ` It leaves ${materialWords(post.sac, post.sacp)} for ${them} to take with ${out.reply.san}.`;
+    return ` ${them} can answer with ${out.reply.san}.`;
+  };
+  const better = pre.san ? ` ${pre.san} was better.` : "";
+  const mateNote = after > MATE_LINE ? " It leads to a forced mate." : "";
+  switch (kind) {
+    case "brilliant": out.text = `${san} gives up ${materialWords(post.sac, post.sacp)} on purpose, and it works.${mateNote}`; break;
+    case "great": out.text = `${san} was the only good move here. Anything else lets ${them} off the hook.${mateNote}`; break;
+    case "best": out.text = `${san} is the best move.${mateNote}`; break;
+    case "excellent": out.text = `${san} is a strong move. ${pre.san} was a touch better.`; break;
+    case "good": out.text = `${san} is fine. ${pre.san} was a bit better.`; break;
+    case "inaccuracy": out.text = `${san} is a little loose.${better}`; break;
+    case "mistake": out.text = `${san} is a mistake.${replyLine()}${better}`; break;
+    case "miss": out.text = `${san} misses the chance to punish the last move.${better}`; break;
+    case "blunder": out.text = `${san} is a blunder.${replyLine()}${better}`; break;
+  }
+  out.who = lead; out.me = me;
+  return out;
+}
+function judgeKind(ply) {
+  // light version used to spot a missed chance after an error
+  if (ply < 1 || !haveAn(ply - 1) || !haveAn(ply)) return null;
+  if (BOOK.has(S.moves.slice(0, ply).join(" "))) return "book";
+  const pre = S.an[ply - 1], post = S.an[ply], u = S.moves[ply - 1];
+  if (u === pre.best) return "best";
+  const loss = Math.max(0, winPct(pre.score) - winPct(-post.score));
+  return loss < 10 ? "ok" : loss < 20 ? "mistake" : "blunder";
+}
+function reviewStats() {
+  const st = { w: { acc: [], n: {} }, b: { acc: [], n: {} } }; let done = 0;
+  for (let p = 1; p <= S.moves.length; p++) {
+    const j = judge(p); if (!j) continue; done++;
+    const s = st[j.mover]; s.n[j.kind] = (s.n[j.kind] || 0) + 1; s.acc.push(j.acc);
+  }
+  const accOf = a => {
+    if (!a.length) return null;
+    const mean = a.reduce((x, y) => x + y, 0) / a.length;
+    const harm = a.length / a.reduce((x, y) => x + 1 / Math.max(1, y), 0);
+    return (mean + harm) / 2;
+  };
+  return { w: { acc: accOf(st.w.acc), n: st.w.n }, b: { acc: accOf(st.b.acc), n: st.b.n }, done };
+}
+function graphSvg() {
+  const n = S.moves.length; if (!n) return "";
+  const W = 300, H = 60, pts = [];
+  let last = 50;
+  for (let p = 0; p <= n; p++) {
+    const w = whiteScoreAt(p);
+    let v = w === null ? last : winPct(w);
+    if (p === n && S.result) {
+      if (S.result.why === "Checkmate.") v = turnOf(S.fens[n]) === "w" ? 0 : 100;
+    }
+    last = v; pts.push([p / n * W, 4 + (H - 8) * (1 - v / 100)]);
+  }
+  const area = `M0,${H} ` + pts.map(([x, y]) => `L${x.toFixed(1)},${y.toFixed(1)}`).join(" ") + ` L${W},${H}Z`;
+  let dots = "";
+  for (let p = 1; p <= n; p++) {
+    const j = judge(p);
+    if (j && ["brilliant", "great", "miss", "mistake", "blunder"].includes(j.kind)) dots += `<circle cx="${pts[p][0].toFixed(1)}" cy="${pts[p][1].toFixed(1)}" r="3.2" fill="${KINDS[j.kind].col}" stroke="#1b1612" stroke-width="1"/>`;
+  }
+  const cx = (shownPly() / n * W).toFixed(1);
+  return `<svg viewBox="0 0 ${W} ${H}" preserveAspectRatio="none" id="graphSvg"><rect width="${W}" height="${H}" fill="#3a332c"/>` +
+    `<path d="${area}" fill="#efe5d2"/><line x1="0" x2="${W}" y1="${H / 2}" y2="${H / 2}" stroke="rgba(120,105,85,0.6)" stroke-width="1" vector-effect="non-scaling-stroke"/>` +
+    `<line x1="${cx}" x2="${cx}" y1="0" y2="${H}" stroke="#d9a441" stroke-width="2" vector-effect="non-scaling-stroke"/>${dots}</svg>`;
+}
+function drawReview() {
+  const pane = document.getElementById("paneReview");
+  if (!pane.classList.contains("on")) return;
+  const n = S.moves.length, stats = reviewStats();
+  const prog = document.getElementById("rvProgress");
+  prog.style.display = stats.done < n ? "block" : "none";
+  prog.querySelector("i").style.width = (n ? stats.done / n * 100 : 100) + "%";
+  prog.querySelector("span").textContent = `Checking the moves: ${stats.done} of ${n}`;
+  document.getElementById("rvGraph").innerHTML = graphSvg();
+  // coach line
+  const ply = shownPly(), cb = document.getElementById("rvCoach");
+  if (ply === 0) {
+    const pct = a => a === null ? "..." : a.toFixed(1);
+    const you = S.human, eng = you === "w" ? "b" : "w";
+    const chips = c => ["brilliant", "great", "inaccuracy", "mistake", "miss", "blunder"].filter(k => stats[c].n[k]).map(k => `<i class="chip">${badgeSvg(k)}${stats[c].n[k]}</i>`).join("");
+    cb.innerHTML = `<div class="cl"><div class="ci">${pieceSvg("w", "k")}</div><div><b>${S.result ? S.result.title + ". " + S.result.why : "Game review"}</b>` +
+      `<p class="accl">You <em>${pct(stats[you].acc)}</em>${chips(you)}</p><p class="accl">Ombrix <em>${pct(stats[eng].acc)}</em>${chips(eng)}</p>` +
+      `<p class="ev">Accuracy out of 100. Step through the moves to see what each one did.</p></div></div>`;
+  } else {
+    const j = judge(ply);
+    if (!j) cb.innerHTML = `<div class="cl"><div class="ci wait"></div><div><b>${S.sans[ply - 1]}</b><p>Checking this move...</p></div></div>`;
+    else {
+      const k = KINDS[j.kind], w = whiteScoreAt(ply);
+      cb.innerHTML = `<div class="cl"><div class="ci">${badgeSvg(j.kind)}</div><div><b style="color:${k.col}">${j.who === "You" ? "Your" : "Ombrix's"} move: ${k.name}</b><p>${j.text}</p>` +
+        (w !== null ? `<p class="ev">${evalWords(w)}</p>` : "") + `</div></div>`;
+    }
+  }
+  document.getElementById("rvBest").classList.toggle("hint-on", review.showBest);
+  document.querySelectorAll("#rvModes button").forEach(b => b.classList.toggle("on", b.dataset.m === review.mode));
+  const body = document.getElementById("rvBody");
+  if (review.mode === "summary") {
+    const pct = a => a === null ? "..." : a.toFixed(1);
+    const wName = S.human === "w" ? "You" : "Ombrix", bName = S.human === "b" ? "You" : "Ombrix";
+    let h = `<div class="sum"><div class="srow head"><span></span><span>${wName}<small>white</small></span><span>${bName}<small>black</small></span></div>` +
+      `<div class="srow acc"><span>Accuracy</span><span><em>${pct(stats.w.acc)}</em></span><span><em>${pct(stats.b.acc)}</em></span></div>`;
+    for (const k of KIND_ORDER) {
+      h += `<div class="srow"><span>${badgeSvg(k)}${KINDS[k].name}</span><span style="color:${KINDS[k].col}">${stats.w.n[k] || 0}</span><span style="color:${KINDS[k].col}">${stats.b.n[k] || 0}</span></div>`;
+    }
+    body.innerHTML = h + `</div>`;
+  } else {
+    let h = "";
+    for (let i = 0; i < S.sans.length; i += 2) {
+      const cell = p => {
+        if (p > S.sans.length) return "<span></span>";
+        const j = judge(p);
+        return `<span class="m${ply === p ? " cur" : ""}" data-ply="${p}">${j ? badgeSvg(j.kind) : ""}${S.sans[p - 1]}</span>`;
+      };
+      h += `<div class="r"><span class="n">${i / 2 + 1}.</span>${cell(i + 1)}${cell(i + 2)}</div>`;
+    }
+    body.innerHTML = `<div class="moves rv">${h}</div>`;
+    const cur = body.querySelector(".m.cur"); if (cur) cur.scrollIntoView({ block: "nearest" });
+  }
 }
 
 function startWorker() {
@@ -443,7 +749,7 @@ async function bootEngine() {
   const inst = await WebAssembly.instantiate(wasmModule, { env: { js_now: () => performance.now() } });
   mainEngine = inst.exports;
   startWorker();
-  startHintWorker();
+  startCoach();
 }
 
 // ---------------------------------------------------------------- state
@@ -478,7 +784,7 @@ const THEMES = [
 let S = {
   level: 5, time: "10+0", pick: "w", custom: { m: 7, s: 3 }, theme: "green", colors: { light: "#ebecd0", dark: "#739552" }, hints: false,
   human: "w", moves: [], sans: [], fens: [START], clocks: { w: 0, b: 0 },
-  result: null, lastScore: null, started: false
+  result: null, lastScore: null, started: false, an: []
 };
 let info = null, view = null, flipped = false, thinking = false, lastTick = 0;
 let selected = null, drag = null, promoPending = null;
@@ -569,14 +875,14 @@ function xy(i) { const p = sqPos(i), s = sqSize(); return `translate(${p.x * s}p
 
 function fit() {
   const W = window.innerWidth, H = window.innerHeight;
-  const hb = S.hints;
+  const hb = evalBarOn();
   const bars = 44 * 2 + 8 * 2;
   // Keep clear space at the top and bottom so nothing sits under a taskbar
   // or against the edge of the window.
   const wTop = Math.max(14, Math.round(H * 0.025)), wBot = Math.max(22, Math.round(H * 0.05));
   const tTop = 6, tBot = Math.max(10, Math.round(H * 0.02));
   const wideSq = Math.floor(Math.min(H - wTop - wBot - bars - 20, W - 24 - 18 - 320 - 20 - (hb ? 30 : 0)) / 8);
-  const panelMin = 236;
+  const panelMin = reviewing() ? 330 : 236;
   const tallSq = Math.floor(Math.min(W - 12 - 8 - (hb ? 22 : 0), H - tTop - tBot - bars - 8 - 6 - panelMin) / 8);
   const wide = wideSq >= tallSq * 0.9;
   document.body.classList.toggle("tall", !wide);
@@ -588,6 +894,7 @@ function fit() {
   const apply = () => {
     document.documentElement.style.setProperty("--sq", sq + "px");
     const leftH = bars + 8 * sq + (wide ? 20 : 8);
+    document.body.classList.toggle("short", wide && leftH < 470);
     if (wide) { side.style.width = ""; side.style.height = leftH + "px"; }
     else {
       side.style.width = (8 * sq + 8 + (hb ? 22 : 0)) + "px";
@@ -636,8 +943,13 @@ function draw(anim) {
     if (!b[i]) continue;
     h += `<div class="pc" data-sq="${i}" style="transform:${xy(i)}">${pieceSvg(b[i].c, b[i].t)}</div>`;
   }
-  h += hintArrowSvg(ply);
+  if (S.result && last) {
+    const j = judge(ply);
+    if (j) { const p = sqPos(sqIdx(last.slice(2, 4))), s = sqSize(); h += `<div class="pbadge" style="left:${(p.x + 1) * s}px;top:${p.y * s}px">${badgeSvg(j.kind)}</div>`; }
+  }
+  h += arrowsSvg(ply);
   boardEl.innerHTML = h;
+  if (coverEl) boardEl.appendChild(coverEl);
   boardEl.classList.toggle("locked", !canInteract());
   if (anim && last) {
     const moves = [[last.slice(0, 2), last.slice(2, 4)]];
@@ -656,7 +968,8 @@ function draw(anim) {
   }
   if (promoPending) drawPromo();
   drawSide();
-  updateHint();
+  drawReview();
+  pumpCoach();
 }
 
 function isEp(from, to, b) { const p = b[from]; return p && p.t === "p" && from % 8 !== to % 8 && !b[to]; }
@@ -769,7 +1082,11 @@ function drawSide() {
   else {
     let h = "";
     for (let i = 0; i < S.sans.length; i += 2) {
-      const cell = j => j < S.sans.length ? `<span class="m${shownPly() === j + 1 ? " cur" : ""}" data-ply="${j + 1}">${S.sans[j]}</span>` : "<span></span>";
+      const cell = j => {
+        if (j >= S.sans.length) return "<span></span>";
+        const jg = S.result ? judge(j + 1) : null;
+        return `<span class="m${shownPly() === j + 1 ? " cur" : ""}" data-ply="${j + 1}">${jg ? badgeSvg(jg.kind) : ""}${S.sans[j]}</span>`;
+      };
       h += `<div class="r"><span class="n">${i / 2 + 1}.</span>${cell(i)}${cell(i + 1)}</div>`;
     }
     mv.innerHTML = h;
@@ -789,12 +1106,12 @@ function drawSide() {
   else if (!S.moves.length) msg = S.human === "w" ? "Your move. You play white." : "Ombrix opens the game.";
   else msg = "Your move.";
   if (premoves.length && view === null && !S.result) msg += `<br><span style="color:var(--ink-faint)">${premoves.length} premove${premoves.length > 1 ? "s" : ""} waiting. Right-click, Esc or tap an empty square to clear.</span>`;
-  if (S.hints) {
-    const key = posString(shownPly());
-    if (hint && hint.key === key) {
-      msg += `<br><span class="hintline">Best move here: <b style="color:var(--ochre)">${hint.san}</b>. ${evalWords(hint.white)}</span>`;
-    } else if (hintWanted()) msg += `<br><span class="hintline">Looking for the best move...</span>`;
+  if (S.hints && !S.result) {
+    const h = shownHint();
+    if (h) msg += `<br><span class="hintline">Best move here: <b style="color:var(--ochre)">${h.san}</b>. ${evalWords(whiteScoreAt(shownPly()))}</span>`;
+    else if (hintWanted()) msg += `<br><span class="hintline">Looking for the best move...</span>`;
   }
+  if (S.result && view === null) msg += `<br><span class="hintline">Open <b>Review</b> to see how every move did.</span>`;
   st.innerHTML = msg;
   drawEvalBar();
   const hb = document.getElementById("hints");
@@ -804,6 +1121,7 @@ function drawSide() {
   document.getElementById("themeHint").textContent = th.name;
   document.getElementById("customColors").classList.toggle("on", S.theme === "custom");
   document.getElementById("customTime").classList.toggle("on", S.time === "custom");
+  document.getElementById("tabReview").style.display = S.result ? "" : "none";
   document.getElementById("undo").disabled = S.moves.length === 0 || (S.moves.length === 1 && S.human === "b");
   document.getElementById("draw").disabled = !!S.result || S.moves.length < 2;
   document.getElementById("resign").disabled = !!S.result || S.moves.length < 1;
@@ -985,25 +1303,30 @@ function checkEnd() {
   else if (st === "material") S.result = { title: "Draw", why: "Not enough pieces left to mate." };
   if (S.result) { knock("end"); setTimeout(showCard, 350); }
 }
+let coverEl = null;
+function closeCard() { if (coverEl) coverEl.remove(); coverEl = null; }
 function showCard() {
   if (!S.result) return;
-  const old = boardEl.querySelector(".cover"); if (old) old.remove();
+  closeCard();
   const c = document.createElement("div");
+  coverEl = c;
   c.className = "cover";
-  c.innerHTML = `<div class="card"><h2>${S.result.title}</h2><p>${S.result.why}</p><div class="row"><button class="btn go" id="again">Rematch, swap colors</button><button class="btn light" id="closeCard">Look at the board</button></div></div>`;
+  c.innerHTML = `<div class="card"><h2>${S.result.title}</h2><p>${S.result.why}</p><div class="row"><button class="btn go" id="reviewGame">Review the game</button><button class="btn light" id="again">Rematch</button></div></div>`;
   c.addEventListener("pointerdown", e => e.stopPropagation());
   boardEl.appendChild(c);
   c.querySelector("#again").onclick = () => newGame(true);
-  c.querySelector("#closeCard").onclick = () => c.remove();
+  c.querySelector("#reviewGame").onclick = () => { closeCard(); review.mode = "summary"; showTab("paneReview"); };
+  c.addEventListener("click", e => { if (e.target === c) closeCard(); });
 }
 function newGame(rematch) {
   stopThinking();
+  closeCard();
   if (rematch === true) S.human = S.human === "w" ? "b" : "w";
   else S.human = S.pick === "r" ? (Math.random() < 0.5 ? "w" : "b") : S.pick;
   S.moves = []; S.sans = []; S.fens = [START]; S.result = null; S.lastScore = null; S.started = false;
   const t = tc(); S.clocks = { w: t.base * 1000, b: t.base * 1000 };
   flipped = S.human === "b";
-  view = null; selected = null; promoPending = null; premoves = []; hint = null;
+  view = null; selected = null; promoPending = null; premoves = []; S.an = []; review.on = false; showTab("panePlay");
   info = readInfo(0);
   save(); draw();
   engineTurn();
@@ -1031,6 +1354,17 @@ function tick() {
 }
 
 // ---------------------------------------------------------------- buttons
+function showTab(id) {
+  document.querySelectorAll(".tabs button").forEach(b => {
+    b.classList.toggle("on", b.dataset.tab === id);
+    document.getElementById(b.dataset.tab).classList.toggle("on", b.dataset.tab === id);
+  });
+  const was = review.on;
+  review.on = id === "paneReview";
+  if (review.on && !was) { closeCard(); if (view === null) view = 0; }
+  if (!review.on && was) view = null;
+  if (info) { fit(); draw(); }
+}
 function setupPicks() {
   document.getElementById("logo").innerHTML = LOGO;
   const lv = document.getElementById("levels");
@@ -1058,10 +1392,6 @@ function setupPicks() {
   const cl = document.getElementById("colors");
   cl.innerHTML = [["w", "White"], ["b", "Black"], ["r", "Random"]].map(([v, l]) => `<button data-v="${v}">${l}</button>`).join("");
   cl.onclick = e => { const b = e.target.closest("button"); if (!b) return; S.pick = b.dataset.v; save(); drawSide(); };
-  const showTab = id => document.querySelectorAll(".tabs button").forEach(b => {
-    b.classList.toggle("on", b.dataset.tab === id);
-    document.getElementById(b.dataset.tab).classList.toggle("on", b.dataset.tab === id);
-  });
   document.querySelector(".tabs").onclick = e => { const b = e.target.closest("button"); if (b) showTab(b.dataset.tab); };
   document.getElementById("newGame").onclick = () => { showTab("panePlay"); newGame(); };
   document.getElementById("flip").onclick = () => { flipped = !flipped; draw(); };
@@ -1073,8 +1403,9 @@ function setupPicks() {
     n = Math.max(0, n);
     S.moves.length = n; S.sans.length = n; S.fens.length = n + 1;
     S.result = null; view = null; selected = null; promoPending = null; premoves = [];
+    review.on = false; showTab("panePlay");
     info = readInfo(n);
-    const cover = boardEl.querySelector(".cover"); if (cover) cover.remove();
+    closeCard();
     save(); draw();
     engineTurn();
   };
@@ -1093,12 +1424,29 @@ function setupPicks() {
   const nav = d => {
     let p = shownPly();
     p = d === "first" ? 0 : d === "last" ? S.moves.length : Math.max(0, Math.min(S.moves.length, p + d));
-    view = p === S.moves.length ? null : p; selected = null; draw();
+    view = p === S.moves.length && !reviewing() ? null : p; selected = null;
+    if (reviewing() && review.mode === "summary" && p > 0) review.mode = "moves";
+    draw();
   };
   document.getElementById("navFirst").onclick = () => nav("first");
   document.getElementById("navPrev").onclick = () => nav(-1);
   document.getElementById("navNext").onclick = () => nav(1);
   document.getElementById("navLast").onclick = () => nav("last");
+  document.querySelector("#paneReview .nav").onclick = e => {
+    const b = e.target.closest("button"); if (!b) return;
+    const d = b.dataset.nav; nav(d === "first" || d === "last" ? d : +d);
+  };
+  document.getElementById("rvModes").onclick = e => { const b = e.target.closest("button"); if (!b) return; review.mode = b.dataset.m; draw(); };
+  document.getElementById("rvBest").onclick = () => { review.showBest = !review.showBest; draw(); };
+  document.getElementById("rvBody").onclick = e => {
+    const m = e.target.closest(".m"); if (!m) return;
+    view = +m.dataset.ply; selected = null; draw();
+  };
+  document.getElementById("rvGraph").onclick = e => {
+    const r = e.currentTarget.getBoundingClientRect(); if (!S.moves.length) return;
+    const p = Math.round((e.clientX - r.left) / r.width * S.moves.length);
+    view = Math.max(0, Math.min(S.moves.length, p)); if (review.mode === "summary") review.mode = "moves"; draw();
+  };
   document.addEventListener("keydown", e => {
     if (e.target.tagName === "INPUT") return;
     if (e.key === "Escape") { clearPremoves(); return; }
@@ -1133,6 +1481,7 @@ function setStatusNote(t) {
   if (!S.custom) S.custom = { m: 7, s: 3 };
   if (!S.colors) S.colors = { light: "#ebecd0", dark: "#739552" };
   if (!S.theme) S.theme = "green";
+  if (!Array.isArray(S.an)) S.an = [];
   applyTheme();
   fit();
   setupPicks();

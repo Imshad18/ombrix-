@@ -187,3 +187,93 @@ pub extern "C" fn ombrix_think(len: usize, level: u32, ms: u32, seed: u32) -> us
     }
     output(&format!("bestmove {} score {} depth {}", best.0.to_uci(false), best.2, depth))
 }
+
+/// Exchange value of capture `m` in `pos`, in centipawns, rounded down to 25.
+fn see_value(pos: &Position, m: Move) -> i32 {
+    if !pos.see_ge(m, 1) { return 0; }
+    let (mut lo, mut hi) = (1, 2000);
+    while hi - lo > 25 {
+        let mid = (lo + hi) / 2;
+        if pos.see_ge(m, mid) { lo = mid; } else { hi = mid; }
+    }
+    lo
+}
+
+/// Material the side to move can win at once with its best capture.
+fn best_grab(pos: &Position, skip_sq: usize) -> (i32, usize) {
+    let (mut best, mut victim) = (0, NO_PIECE_TYPE);
+    for m in legal_moves(pos).as_slice() {
+        if m.to() == skip_sq { continue; }
+        if m.is_capture() || m.is_ep() {
+            let v = see_value(pos, *m);
+            if v > best {
+                best = v;
+                victim = if m.is_ep() { PAWN } else { piece_type(pos.board[m.to()]) };
+            }
+        }
+    }
+    (best, victim)
+}
+const NO_PIECE_TYPE: usize = 6;
+
+/// Analyse one position for the move review.
+/// Answer: "best <uci> score <cp> second <cp|none> legal <n> sac <cp> sacp <piece>"
+/// score and second are from the side to move. sac is how much material the
+/// last move in the request left for the taking (0 when it gave nothing away).
+#[no_mangle]
+pub extern "C" fn ombrix_analyse(len: usize, nodes: u32) -> usize {
+    let req = input(len);
+    let (pos, hashes) = parse(&req);
+    let legal = legal_moves(&pos);
+    // material given away by the move that led here
+    let mut sac = 0;
+    let mut sac_piece = NO_PIECE_TYPE;
+    let toks: Vec<&str> = req.split_whitespace().collect();
+    if let Some(mi) = toks.iter().position(|t| *t == "moves") {
+        if toks.len() > mi + 1 {
+            let prev_req = toks[..toks.len() - 1].join(" ");
+            let (prev, _) = parse(&prev_req);
+            if let Some(m) = prev.parse_move(toks[toks.len() - 1]) {
+                if !prev.in_check() {
+                    use crate::eval::SEE_VAL;
+                    let mut took = if m.is_ep() { SEE_VAL[PAWN] }
+                        else if prev.board[m.to()] != NO_PIECE { SEE_VAL[piece_type(prev.board[m.to()])] } else { 0 };
+                    if m.is_promo() { took += SEE_VAL[m.promo_type()] - SEE_VAL[PAWN]; }
+                    let (grab, victim) = best_grab(&pos, 64);
+                    // what the opponent could already grab before this move,
+                    // leaving out the piece that just moved away
+                    let mut nul = prev;
+                    nul.make_null();
+                    let before = best_grab(&nul, m.from()).0;
+                    let net = grab - took;
+                    if net >= 150 && grab > before + 50 { sac = net; sac_piece = victim; }
+                }
+            }
+        }
+    }
+    if legal.len == 0 {
+        let s = if pos.in_check() { -MATE } else { 0 };
+        return output(&format!("best none score {} second none legal 0 sac {} sacp {}", s, sac, "pnbrqk-".as_bytes()[sac_piece] as char));
+    }
+    let t = thread();
+    t.shared.tt.new_search();
+    t.game_hashes = hashes.clone();
+    let mut l = Limits::default();
+    l.nodes = Some(nodes.max(1000) as u64);
+    t.root_excluded = Move::NULL;
+    fresh(t);
+    let (best, score) = t.search(&pos, l, 0);
+    let best = if best.is_null() { legal.moves[0] } else { best };
+    let mut second = String::from("none");
+    if legal.len > 1 {
+        t.game_hashes = hashes;
+        let mut l2 = Limits::default();
+        l2.nodes = Some((nodes / 2).max(1000) as u64);
+        t.root_excluded = best;
+        fresh(t);
+        let (_, s2) = t.search(&pos, l2, 0);
+        t.root_excluded = Move::NULL;
+        second = s2.to_string();
+    }
+    output(&format!("best {} score {} second {} legal {} sac {} sacp {}", best.to_uci(false), score, second, legal.len, sac, "pnbrqk-".as_bytes()[sac_piece] as char))
+}

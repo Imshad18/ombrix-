@@ -68,6 +68,8 @@ pub struct Thread {
     hard_ms: u64,
     limits: Limits,
     pub silent: bool,
+    /// A root move to leave out (used to find the second best move).
+    pub root_excluded: Move,
     lmr: Vec<[i32; 64]>,
 }
 
@@ -98,7 +100,7 @@ impl Thread {
             game_hashes: Vec::new(), path: Vec::with_capacity(1024),
             pv: vec![[Move::NULL; MAX_PLY + 1]; MAX_PLY + 2], pv_len: vec![0; MAX_PLY + 2],
             best_move: Move::NULL, best_score: 0, completed_depth: 0, root_nodes: Vec::new(),
-            start: crate::clock::now_ms(), soft_ms: 0, hard_ms: 0, limits: Limits::default(), silent: false, lmr,
+            start: crate::clock::now_ms(), soft_ms: 0, hard_ms: 0, limits: Limits::default(), silent: false, root_excluded: Move::NULL, lmr,
         })
     }
 
@@ -645,6 +647,7 @@ impl Thread {
         self.acc_ok.iter_mut().for_each(|x| *x = false);
         self.stack.iter_mut().for_each(|f| *f = Frame::default());
         for f in self.stack.iter_mut() { f.cont_idx = usize::MAX; }
+        self.stack[0].excluded = self.root_excluded;
         self.path.clear();
         self.path.extend_from_slice(&self.game_hashes);
         if self.path.last() != Some(&root.hash) { self.path.push(root.hash); }

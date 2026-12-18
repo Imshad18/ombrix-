@@ -2,6 +2,18 @@
 
 Ombrix is a UCI chess engine written from scratch in Rust. It plugs into any chess GUI that speaks UCI (Cute Chess, Arena, En Croissant, BanksiaGUI, Lichess bots).
 
+## Play it in your browser
+
+`docs/index.html` is a full board page with the engine built in (compiled to WebAssembly). Open the file in any modern browser, or turn on GitHub Pages for the `docs` folder to play it online. Drag or click to move, 10 strength levels, clocks, takebacks, move list and PGN copy.
+
+Rebuild the page after changing the engine:
+
+```
+rustup target add wasm32-unknown-unknown
+cargo build --release --target wasm32-unknown-unknown --lib
+python3 web/build.py target/wasm32-unknown-unknown/release/ombrix.wasm docs/index.html
+```
+
 ## What's inside
 
 - Bitboards with magic bitboard sliding attacks; move generation checked with perft on the standard test positions

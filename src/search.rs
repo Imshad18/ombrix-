@@ -6,7 +6,6 @@ use crate::tt::*;
 use crate::types::*;
 use std::sync::atomic::{AtomicBool, AtomicU64, Ordering::Relaxed};
 use std::sync::Arc;
-use std::time::Instant;
 
 pub const INF: i32 = 32000;
 pub const MATE: i32 = 31000;
@@ -64,7 +63,7 @@ pub struct Thread {
     pub best_score: i32,
     pub completed_depth: i32,
     root_nodes: Vec<(Move, u64)>,
-    start: Instant,
+    start: u64,
     soft_ms: u64,
     hard_ms: u64,
     limits: Limits,
@@ -99,7 +98,7 @@ impl Thread {
             game_hashes: Vec::new(), path: Vec::with_capacity(1024),
             pv: vec![[Move::NULL; MAX_PLY + 1]; MAX_PLY + 2], pv_len: vec![0; MAX_PLY + 2],
             best_move: Move::NULL, best_score: 0, completed_depth: 0, root_nodes: Vec::new(),
-            start: Instant::now(), soft_ms: 0, hard_ms: 0, limits: Limits::default(), silent: false, lmr,
+            start: crate::clock::now_ms(), soft_ms: 0, hard_ms: 0, limits: Limits::default(), silent: false, lmr,
         })
     }
 
@@ -112,7 +111,7 @@ impl Thread {
     }
 
     #[inline(always)]
-    fn elapsed(&self) -> u64 { self.start.elapsed().as_millis() as u64 }
+    fn elapsed(&self) -> u64 { crate::clock::now_ms().saturating_sub(self.start) }
 
     #[inline(always)]
     fn check_stop(&mut self) -> bool {
@@ -627,7 +626,7 @@ impl Thread {
     // ---------- iterative deepening ----------
     pub fn setup_time(&mut self, limits: Limits, stm_time_overhead: u64) {
         self.limits = limits;
-        self.start = Instant::now();
+        self.start = crate::clock::now_ms();
         self.soft_ms = 0; self.hard_ms = 0;
         if let Some(mt) = limits.movetime { let t = mt.saturating_sub(stm_time_overhead).max(1); self.soft_ms = t; self.hard_ms = t; }
         else if let Some(time) = limits.time {

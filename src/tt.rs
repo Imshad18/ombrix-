@@ -36,6 +36,7 @@ impl TT {
     #[inline(always)]
     fn index(&self, key: u64) -> usize { (((key as u128) * (self.buckets as u128)) >> 64) as usize * BUCKET }
 
+    #[allow(unused_variables)]
     pub fn prefetch(&self, key: u64) {
         #[cfg(target_arch = "x86_64")]
         unsafe {

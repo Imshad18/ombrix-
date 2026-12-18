@@ -1,0 +1,854 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Play Ombrix</title>
+<style>
+:root {
+  --bg: #1e1b17;
+  --panel: #2a2621;
+  --panel-2: #332e28;
+  --line: #463f36;
+  --ink: #efe5d2;
+  --ink-soft: #b9ad98;
+  --ink-faint: #857a69;
+  --light-sq: #ecdcbb;
+  --dark-sq: #a9774f;
+  --clay: #b4532a;
+  --clay-dark: #8c3f1f;
+  --ochre: #d9a441;
+  --moss: #6f7a3a;
+  --last: rgba(232, 190, 74, 0.55);
+  --sel: rgba(214, 150, 50, 0.7);
+  --stamp: #0f0d0b;
+  --sq: 72px;
+  accent-color: var(--ochre);
+}
+* { box-sizing: border-box; }
+::selection { background: var(--ochre); color: #1e1b17; }
+html, body { margin: 0; height: 100%; }
+body {
+  background-color: var(--bg);
+  background-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='160' height='160'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='2' stitchTiles='stitch'/><feColorMatrix values='0 0 0 0 0.9  0 0 0 0 0.8  0 0 0 0 0.6  0 0 0 0.05 0'/></filter><rect width='160' height='160' filter='url(%23n)'/></svg>");
+  color: var(--ink);
+  font: 15px/1.4 "Iowan Old Style", "Palatino Linotype", Palatino, "Book Antiqua", Georgia, serif;
+  -webkit-tap-highlight-color: transparent;
+}
+button { font: inherit; color: inherit; }
+:focus-visible { outline: 2px solid var(--ochre); outline-offset: 2px; }
+
+.page { display: flex; gap: 22px; justify-content: center; align-items: flex-start; padding: 18px 14px 28px; }
+.left { display: flex; flex-direction: column; gap: 8px; }
+
+.who { display: flex; align-items: center; justify-content: space-between; height: 44px; gap: 10px; }
+.who .name { display: flex; align-items: center; gap: 10px; min-width: 0; }
+.who .face { width: 36px; height: 36px; border-radius: 4px; background: var(--panel-2); border: 1px solid var(--line); display: grid; place-items: center; flex: none; }
+.who .face svg { width: 28px; height: 28px; }
+.who b { font-weight: 600; letter-spacing: 0.01em; }
+.who small { color: var(--ink-faint); display: block; font-size: 12px; margin-top: -2px; }
+.who .taken { font-size: 12px; color: var(--ink-soft); display: flex; align-items: center; gap: 1px; height: 18px; }
+.who .taken svg { width: 16px; height: 16px; margin-right: -5px; }
+.who .taken em { font-style: normal; margin-left: 8px; color: var(--ink-faint); }
+.clock { font: 600 22px/1 "Courier New", ui-monospace, monospace; padding: 8px 12px; min-width: 104px; text-align: right; border-radius: 4px; background: #3a342d; color: var(--ink-faint); border: 1px solid var(--line); }
+.clock.on { background: var(--ink); color: #1e1b17; border-color: var(--ink); }
+.clock.low.on { background: var(--clay); color: #fff7ea; border-color: var(--clay); }
+.clock.hide { visibility: hidden; }
+
+.frame { padding: 10px; background: #3b2a1d; border-radius: 6px; box-shadow: 0 0 0 1px #24170e inset, 3px 3px 0 var(--stamp); }
+.board { position: relative; width: calc(var(--sq) * 8); height: calc(var(--sq) * 8); touch-action: none; user-select: none; -webkit-user-select: none; }
+.sq { position: absolute; width: var(--sq); height: var(--sq); }
+.sq.l { background: var(--light-sq); }
+.sq.d { background: var(--dark-sq); }
+.sq .coord { position: absolute; font: 600 calc(var(--sq) * 0.16)/1 Georgia, serif; pointer-events: none; }
+.sq.l .coord { color: var(--dark-sq); }
+.sq.d .coord { color: var(--light-sq); }
+.coord.r { top: 4%; left: 6%; }
+.coord.f { bottom: 4%; right: 7%; }
+.mark { position: absolute; width: var(--sq); height: var(--sq); pointer-events: none; }
+.mark.last { background: var(--last); }
+.mark.sel { background: var(--sel); }
+.mark.check { background: radial-gradient(circle, rgba(200, 40, 20, 0.95) 0%, rgba(200, 40, 20, 0.55) 40%, rgba(200, 40, 20, 0) 72%); }
+.mark.hover { box-shadow: inset 0 0 0 calc(var(--sq) * 0.055) rgba(250, 240, 220, 0.75); }
+.mark.dot::after { content: ""; position: absolute; left: 50%; top: 50%; width: 30%; height: 30%; transform: translate(-50%, -50%); border-radius: 50%; background: rgba(40, 28, 18, 0.28); }
+.mark.ring::after { content: ""; position: absolute; inset: 4%; border-radius: 50%; border: calc(var(--sq) * 0.08) solid rgba(40, 28, 18, 0.28); }
+.mark.pre { background: rgba(180, 83, 42, 0.45); }
+.pc { position: absolute; width: var(--sq); height: var(--sq); left: 0; top: 0; will-change: transform; cursor: grab; z-index: 2; }
+.pc svg { width: 100%; height: 100%; display: block; pointer-events: none; }
+.pc.slide { transition: transform 0.16s ease-out; }
+.pc.drag { z-index: 10; cursor: grabbing; transition: none; }
+.pc.drag svg { transform: scale(1.12); filter: drop-shadow(3px 5px 0 rgba(0,0,0,0.25)); }
+.board.locked .pc { cursor: default; }
+
+.promo { position: absolute; z-index: 20; width: var(--sq); background: #f6eddb; box-shadow: 4px 4px 0 var(--stamp); border-radius: 3px; display: flex; flex-direction: column; }
+.promo button { all: unset; width: var(--sq); height: var(--sq); cursor: pointer; display: block; }
+.promo button:hover { background: #e7d6b4; }
+.promo button svg { width: 100%; height: 100%; display: block; }
+.promo .x { height: 30px; display: grid; place-items: center; font-size: 13px; color: #5b4a3a; cursor: pointer; border-top: 1px solid #dccbab; }
+
+.cover { position: absolute; inset: 0; z-index: 30; display: grid; place-items: center; background: rgba(20, 16, 12, 0.45); }
+.card { background: var(--ink); color: #241d17; padding: 22px 24px 18px; width: min(300px, 86%); border-radius: 4px; box-shadow: 6px 6px 0 var(--stamp); text-align: center; }
+.card h2 { margin: 0 0 2px; font: italic 600 30px/1.1 Georgia, serif; }
+.card p { margin: 0 0 16px; color: #6d5d4c; }
+.card .row { display: flex; gap: 10px; justify-content: center; }
+
+.side { width: 340px; background: var(--panel); border: 1px solid var(--line); border-radius: 6px; box-shadow: 3px 3px 0 var(--stamp); display: flex; flex-direction: column; overflow: hidden; }
+.side header { padding: 14px 16px 10px; border-bottom: 1px solid var(--line); display: flex; align-items: center; gap: 10px; }
+.side header svg { width: 34px; height: 34px; flex: none; }
+.side header h1 { margin: 0; font: italic 600 26px/1 Georgia, serif; letter-spacing: 0.01em; }
+.side header p { margin: 2px 0 0; color: var(--ink-faint); font-size: 12.5px; }
+.sec { padding: 12px 16px; border-bottom: 1px solid var(--line); }
+.sec h3 { margin: 0 0 7px; font: 600 11.5px/1 Georgia, serif; text-transform: uppercase; letter-spacing: 0.12em; color: var(--ink-faint); }
+.pick { display: flex; flex-wrap: wrap; gap: 5px; }
+.pick button { all: unset; cursor: pointer; padding: 5px 9px; border: 1px solid var(--line); border-radius: 3px; color: var(--ink-soft); font-size: 13.5px; background: var(--panel-2); }
+.pick button:hover { color: var(--ink); border-color: #5d5447; }
+.pick button.on { background: var(--ink); color: #221c16; border-color: var(--ink); }
+.pick.levels button { width: 26px; text-align: center; padding: 5px 0; }
+.hint { color: var(--ink-faint); font-size: 12.5px; margin-top: 6px; min-height: 17px; }
+
+.btn { all: unset; cursor: pointer; text-align: center; padding: 8px 14px; border-radius: 3px; font: 600 14px/1.2 Georgia, serif; letter-spacing: 0.02em; background: var(--panel-2); color: var(--ink); border: 1px solid #5a5045; box-shadow: 2px 2px 0 var(--stamp); }
+.btn:hover { background: #3c362f; }
+.btn:active { transform: translate(2px, 2px); box-shadow: none; }
+.btn.go { background: var(--clay); border-color: var(--clay-dark); color: #fff6e6; }
+.btn.go:hover { background: #c25e33; }
+.btn.light { background: #e2d4b8; color: #2a211a; border-color: #bfae8d; }
+.btn.light:hover { background: #ecdfc5; }
+.btn[disabled] { opacity: 0.4; pointer-events: none; }
+.bar { display: flex; gap: 7px; flex-wrap: wrap; }
+.bar .btn { flex: 1; padding: 8px 6px; font-size: 13px; }
+
+.moves { flex: 1; min-height: 150px; max-height: 300px; overflow-y: auto; padding: 6px 0; font-size: 14.5px; }
+.moves .r { display: grid; grid-template-columns: 40px 1fr 1fr; padding: 1px 12px; }
+.moves .r:nth-child(odd) { background: rgba(255, 245, 225, 0.03); }
+.moves .n { color: var(--ink-faint); }
+.moves span.m { cursor: pointer; padding: 1px 5px; border-radius: 3px; justify-self: start; }
+.moves span.m:hover { background: #3c362f; }
+.moves span.m.cur { background: var(--ink); color: #221c16; }
+.moves .empty { color: var(--ink-faint); padding: 8px 16px; font-style: italic; }
+.nav { display: flex; gap: 6px; padding: 8px 12px; border-top: 1px solid var(--line); }
+.nav .btn { flex: 1; padding: 6px 0; box-shadow: none; }
+.status { padding: 10px 16px 12px; color: var(--ink-soft); font-size: 13.5px; border-top: 1px solid var(--line); min-height: 42px; }
+.status b { color: var(--ink); font-weight: 600; }
+.foot { display: flex; gap: 12px; justify-content: space-between; align-items: center; padding: 9px 16px; border-top: 1px solid var(--line); font-size: 12.5px; color: var(--ink-faint); }
+.foot label { display: flex; gap: 6px; align-items: center; cursor: pointer; }
+.foot a { color: var(--ochre); }
+
+.loading { position: fixed; inset: 0; display: grid; place-items: center; background: var(--bg); z-index: 99; font: italic 20px Georgia, serif; color: var(--ink-soft); }
+
+@media (max-width: 900px) {
+  .page { flex-direction: column; align-items: center; padding: 8px 6px 20px; gap: 12px; }
+  .side { width: min(100%, calc(var(--sq) * 8 + 20px)); }
+  .moves { max-height: 180px; }
+}
+</style>
+</head>
+<body>
+<div class="loading" id="loading">Setting up the board...</div>
+<div class="page">
+  <div class="left">
+    <div class="who" id="topBar">
+      <div class="name"><div class="face" id="topFace"></div><div><b id="topName">Ombrix</b><small id="topSub">Level 5</small><div class="taken" id="topTaken"></div></div></div>
+      <div class="clock" id="topClock">5:00</div>
+    </div>
+    <div class="frame"><div class="board" id="board"></div></div>
+    <div class="who" id="botBar">
+      <div class="name"><div class="face" id="botFace"></div><div><b id="botName">You</b><small id="botSub">Playing white</small><div class="taken" id="botTaken"></div></div></div>
+      <div class="clock" id="botClock">5:00</div>
+    </div>
+  </div>
+  <aside class="side">
+    <header>
+      <span id="logo"></span>
+      <div><h1>Ombrix</h1><p>A chess engine written from scratch in Rust, running right here in your browser.</p></div>
+    </header>
+    <div class="sec">
+      <h3>Strength</h3>
+      <div class="pick levels" id="levels"></div>
+      <div class="hint" id="levelHint"></div>
+    </div>
+    <div class="sec">
+      <h3>Time</h3>
+      <div class="pick" id="times"></div>
+    </div>
+    <div class="sec">
+      <h3>Play as</h3>
+      <div class="pick" id="colors"></div>
+    </div>
+    <div class="sec"><button class="btn go" id="newGame" style="width:100%">New game</button></div>
+    <div class="moves" id="moves"></div>
+    <div class="nav">
+      <button class="btn" id="navFirst" title="First move">&#8676;</button>
+      <button class="btn" id="navPrev" title="Back">&#8592;</button>
+      <button class="btn" id="navNext" title="Forward">&#8594;</button>
+      <button class="btn" id="navLast" title="Back to the game">&#8677;</button>
+    </div>
+    <div class="sec" style="border-bottom:0;border-top:1px solid var(--line)">
+      <div class="bar">
+        <button class="btn" id="undo">Take back</button>
+        <button class="btn" id="flip">Flip</button>
+        <button class="btn" id="draw">Offer draw</button>
+        <button class="btn" id="resign">Resign</button>
+      </div>
+    </div>
+    <div class="status" id="status"></div>
+    <div class="foot">
+      <label><input type="checkbox" id="sound" checked> Sound</label>
+      <label><input type="checkbox" id="showEval"> Show what Ombrix thinks</label>
+      <button class="btn" id="pgn" style="padding:4px 8px;font-size:12px;box-shadow:none">Copy PGN</button>
+    </div>
+  </aside>
+</div>
+
+<script id="wasm-data" type="text/plain">__WASM_BASE64__</script>
+<script>
+"use strict";
+// ---------------------------------------------------------------- pieces
+// Hand-drawn set made for Ombrix. The king wears a plain crown with a
+// small gem on top, no cross.
+const SHAPES = {
+  p: `<path class="b" d="M11.5 34h22a2 2 0 0 1 2 2v2a1.5 1.5 0 0 1-1.5 1.5h-23A1.5 1.5 0 0 1 9.5 38v-2a2 2 0 0 1 2-2z"/>
+      <path class="b" d="M19.6 23.2C19.3 27.6 17 31 14.6 34h15.8c-2.4-3-4.7-6.4-5-10.8z"/>
+      <path class="b" d="M17.6 20.6h9.8a1.6 1.6 0 0 1 0 3.2h-9.8a1.6 1.6 0 0 1 0-3.2z"/>
+      <circle class="b" cx="22.5" cy="14" r="5.4"/>`,
+  r: `<path class="b" d="M10 39.5h25V36a1.5 1.5 0 0 0-1.5-1.5h-22A1.5 1.5 0 0 0 10 36z"/>
+      <path class="b" d="M12.6 34.5h19.8l-1.6-3.4H14.2z"/>
+      <path class="b" d="M15.6 31.1h13.8l-0.9-13.6H16.5z"/>
+      <path class="b" d="M13.8 17.5h17.4l-1.4-3H15.2z"/>
+      <path class="b" d="M12.5 14.5V7H17v3h3.5V7h4v3H28V7h4.5v7.5z"/>
+      <path class="d" d="M16.6 22.5h11.8M16.2 27h12.6M22.5 17.6v4.9M19.4 22.5v4.5M25.6 22.5v4.5"/>`,
+  n: `<path class="b" d="M10 39.5h25V36a1.5 1.5 0 0 0-1.5-1.5h-22A1.5 1.5 0 0 0 10 36z"/>
+      <path class="b" d="M13.6 34.5c0-4.8 1.6-8.1 4.6-10.9-2.6-.3-4.6-.7-6-1.3-2.2.2-3.7-.9-3.6-2.7.1-1.6 1-2.8 2.5-4l4-4.3 1.8-5 3.6 3.4c4.6-.2 9 2.3 11.1 7.3 2 5 1.6 11.5 1 17.5z"/>
+      <path class="d" d="M22.3 11.2c4.3 2 7.2 6.6 7.6 14.6M9.4 20.8l2.8.4"/>
+      <circle class="e" cx="17.3" cy="14.4" r="1.15"/>
+      <circle class="e" cx="10.9" cy="19.5" r="0.8"/>`,
+  b: `<path class="b" d="M11.5 36.2h22a2 2 0 0 1 2 2v.3a1.5 1.5 0 0 1-1.5 1.5h-23a1.5 1.5 0 0 1-1.5-1.5v-.3a2 2 0 0 1 2-2z"/>
+      <path class="b" d="M16.2 32.4h12.6a1.9 1.9 0 0 1 0 3.8H16.2a1.9 1.9 0 0 1 0-3.8z"/>
+      <path class="b" d="M18.4 32.4c.4-2.6.9-4.2 1.5-5.6h5.2c.6 1.4 1.1 3 1.5 5.6z"/>
+      <path class="b" d="M22.5 9.2c-5.4 4.4-7.4 9.4-6.4 13.3.8 3 3 4.4 6.4 4.4s5.6-1.4 6.4-4.4c1-3.9-1-8.9-6.4-13.3z"/>
+      <circle class="b" cx="22.5" cy="7.3" r="2.2"/>
+      <path class="d" d="M24.8 14.2l-4.4 5.8"/>`,
+  q: `<path class="b" d="M11.5 36.2h22a2 2 0 0 1 2 2v.3a1.5 1.5 0 0 1-1.5 1.5h-23a1.5 1.5 0 0 1-1.5-1.5v-.3a2 2 0 0 1 2-2z"/>
+      <path class="b" d="M13.4 33.2 10.4 18.6l6.2 7.6.5-11.1 4.1 9.6 1.3-11.6 1.3 11.6 4.1-9.6.5 11.1 6.2-7.6-3 14.6z"/>
+      <path class="b" d="M13.4 33c4.6-1.6 13.6-1.6 18.2 0l-.5 3.2c-4.2-1.3-13-1.3-17.2 0z"/>
+      <circle class="b" cx="10.4" cy="16.6" r="2"/><circle class="b" cx="17.1" cy="13.1" r="2"/>
+      <circle class="b" cx="22.5" cy="11.2" r="2"/><circle class="b" cx="27.9" cy="13.1" r="2"/>
+      <circle class="b" cx="34.6" cy="16.6" r="2"/>`,
+  k: `<path class="b" d="M11.5 36.2h22a2 2 0 0 1 2 2v.3a1.5 1.5 0 0 1-1.5 1.5h-23a1.5 1.5 0 0 1-1.5-1.5v-.3a2 2 0 0 1 2-2z"/>
+      <path class="b" d="M19.6 23c0-6.6 1.3-10.6 2.9-12.1 1.6 1.5 2.9 5.5 2.9 12.1z"/>
+      <path class="b" d="M14.2 33.4c0-4.4-.9-7-2.4-9.8-1.6-3.4 1.4-6.4 4.8-5 2 .8 3.9 2.4 5.9 4.9 2-2.5 3.9-4.1 5.9-4.9 3.4-1.4 6.4 1.6 4.8 5-1.5 2.8-2.4 5.4-2.4 9.8z"/>
+      <path class="b" d="M13.6 33.2c4.6-1.6 13.2-1.6 17.8 0l-.4 3c-4.2-1.3-12.8-1.3-17 0z"/>
+      <path class="b" d="M22.5 4.6l2.6 3.1-2.6 3.1-2.6-3.1z"/>
+      <path class="d" d="M15.6 29c3.6-1.2 10.2-1.2 13.8 0"/>`
+};
+const PAL = {
+  w: { fill: "#f7eedc", ink: "#2a221c", det: "#2a221c" },
+  b: { fill: "#2e2824", ink: "#0f0c0a", det: "#d8c9ac" }
+};
+function pieceSvg(color, type) {
+  const c = PAL[color];
+  return `<svg viewBox="0 0 45 45" xmlns="http://www.w3.org/2000/svg"><g stroke-linejoin="round" stroke-linecap="round">` +
+    SHAPES[type].replace(/class="b"/g, `fill="${c.fill}" stroke="${c.ink}" stroke-width="1.5"`)
+      .replace(/class="d"/g, `fill="none" stroke="${c.det}" stroke-width="1.3"`)
+      .replace(/class="e"/g, `fill="${c.det}"`) + `</g></svg>`;
+}
+const LOGO = `<svg viewBox="0 0 40 40"><circle cx="20" cy="20" r="17" fill="#b4532a"/><circle cx="20" cy="20" r="17" fill="none" stroke="#0f0d0b" stroke-width="2"/><path d="M20 9a11 11 0 1 0 11 11" fill="none" stroke="#f7eedc" stroke-width="4" stroke-linecap="round"/><path d="M27 9l4 4-4 4-4-4z" fill="#d9a441" stroke="#0f0d0b" stroke-width="1.2"/></svg>`;
+
+// ---------------------------------------------------------------- engine
+const START = "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1";
+let wasmModule = null, mainEngine = null, worker = null, thinkToken = 0;
+const enc = new TextEncoder(), dec = new TextDecoder();
+
+const WORKER_SRC = `
+let ex = null;
+const enc = new TextEncoder(), dec = new TextDecoder();
+function call(fn, req, ...a) {
+  const p = ex.ombrix_buf(); const r = enc.encode(req);
+  new Uint8Array(ex.memory.buffer, p, r.length).set(r);
+  const n = fn(r.length, ...a);
+  return dec.decode(new Uint8Array(ex.memory.buffer, p, n).slice());
+}
+onmessage = async (e) => {
+  const m = e.data;
+  if (m.type === "init") {
+    const inst = await WebAssembly.instantiate(m.module, { env: { js_now: () => performance.now() } });
+    ex = inst.exports; postMessage({ type: "ready" }); return;
+  }
+  if (m.type === "think") {
+    const out = call(ex.ombrix_think, m.req, m.level, m.ms, m.seed);
+    postMessage({ type: "move", token: m.token, out });
+  }
+};`;
+
+function b64ToBytes(s) {
+  const bin = atob(s.trim()); const out = new Uint8Array(bin.length);
+  for (let i = 0; i < bin.length; i++) out[i] = bin.charCodeAt(i);
+  return out;
+}
+function engineCall(fnName, req, ...a) {
+  const ex = mainEngine; const p = ex.ombrix_buf(); const r = enc.encode(req);
+  new Uint8Array(ex.memory.buffer, p, r.length).set(r);
+  const n = ex[fnName](r.length, ...a);
+  return dec.decode(new Uint8Array(ex.memory.buffer, p, n).slice());
+}
+function startWorker() {
+  if (worker) worker.terminate();
+  worker = new Worker(URL.createObjectURL(new Blob([WORKER_SRC], { type: "text/javascript" })));
+  worker.onmessage = onWorker;
+  worker.postMessage({ type: "init", module: wasmModule });
+}
+async function bootEngine() {
+  const bytes = b64ToBytes(document.getElementById("wasm-data").textContent);
+  wasmModule = await WebAssembly.compile(bytes);
+  const inst = await WebAssembly.instantiate(wasmModule, { env: { js_now: () => performance.now() } });
+  mainEngine = inst.exports;
+  startWorker();
+}
+
+// ---------------------------------------------------------------- state
+const LEVELS = [
+  "Just learning the moves", "Still finding its feet", "Casual player", "Knows some tricks",
+  "Club player", "Strong club player", "Sharp and patient", "Expert",
+  "Very strong, thinks fast", "Full strength"
+];
+const TIMES = [
+  { key: "1+0", base: 60, inc: 0, label: "1 min" },
+  { key: "3+2", base: 180, inc: 2, label: "3 | 2" },
+  { key: "5+0", base: 300, inc: 0, label: "5 min" },
+  { key: "10+0", base: 600, inc: 0, label: "10 min" },
+  { key: "15+10", base: 900, inc: 10, label: "15 | 10" },
+  { key: "none", base: 0, inc: 0, label: "No clock" }
+];
+let S = {
+  level: 5, time: "10+0", pick: "w",
+  human: "w", moves: [], sans: [], fens: [START], clocks: { w: 0, b: 0 },
+  result: null, lastScore: null, started: false
+};
+let info = null, view = null, flipped = false, thinking = false, lastTick = 0;
+let selected = null, drag = null, promoPending = null;
+
+function save() { try { localStorage.setItem("ombrix-game", JSON.stringify(S)); } catch (e) {} }
+function load() {
+  try { const s = JSON.parse(localStorage.getItem("ombrix-game")); if (s && s.fens) S = Object.assign(S, s); } catch (e) {}
+}
+function tc() { return TIMES.find(t => t.key === S.time) || TIMES[3]; }
+function posString(n) { return "startpos" + (n ? " moves " + S.moves.slice(0, n).join(" ") : ""); }
+function readInfo(n) {
+  const txt = engineCall("ombrix_info", posString(n));
+  const r = { fen: START, status: "play", check: false, king: null, moves: new Map() };
+  for (const line of txt.split("\n")) {
+    const sp = line.indexOf(" "); if (sp < 0) continue;
+    const k = line.slice(0, sp), v = line.slice(sp + 1);
+    if (k === "fen") r.fen = v;
+    else if (k === "status") r.status = v;
+    else if (k === "check") r.check = v === "1";
+    else if (k === "king") r.king = v;
+    else if (k === "move") { const [u, san] = v.split(" "); r.moves.set(u, san); }
+  }
+  return r;
+}
+function turnOf(fen) { return fen.split(" ")[1]; }
+function boardOf(fen) {
+  const b = new Array(64).fill(null); const rows = fen.split(" ")[0].split("/");
+  for (let r = 0; r < 8; r++) {
+    let f = 0;
+    for (const ch of rows[r]) {
+      if (ch >= "1" && ch <= "8") f += +ch;
+      else { b[(7 - r) * 8 + f] = { c: ch === ch.toUpperCase() ? "w" : "b", t: ch.toLowerCase() }; f++; }
+    }
+  }
+  return b;
+}
+const sqName = i => "abcdefgh"[i % 8] + (Math.floor(i / 8) + 1);
+const sqIdx = s => (s.charCodeAt(0) - 97) + (s.charCodeAt(1) - 49) * 8;
+
+// ---------------------------------------------------------------- sound
+let audio = null;
+function knock(kind) {
+  if (!document.getElementById("sound").checked) return;
+  try {
+    audio = audio || new (window.AudioContext || window.webkitAudioContext)();
+    const t = audio.currentTime;
+    const hits = kind === "capture" ? [0, 0.045] : [0];
+    for (const d of hits) {
+      const len = 0.09, buf = audio.createBuffer(1, audio.sampleRate * len, audio.sampleRate);
+      const ch = buf.getChannelData(0);
+      for (let i = 0; i < ch.length; i++) ch[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / ch.length, 6);
+      const src = audio.createBufferSource(); src.buffer = buf;
+      const bp = audio.createBiquadFilter(); bp.type = "bandpass"; bp.frequency.value = kind === "check" ? 1500 : 620; bp.Q.value = 3.2;
+      const g = audio.createGain(); g.gain.value = kind === "capture" ? 1.3 : 0.9;
+      src.connect(bp); bp.connect(g); g.connect(audio.destination); src.start(t + d);
+    }
+    if (kind === "end") {
+      const o = audio.createOscillator(), g = audio.createGain();
+      o.type = "triangle"; o.frequency.setValueAtTime(392, t); o.frequency.setValueAtTime(523, t + 0.16);
+      g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(0.15, t + 0.02); g.gain.exponentialRampToValueAtTime(0.0001, t + 0.5);
+      o.connect(g); g.connect(audio.destination); o.start(t); o.stop(t + 0.55);
+    }
+  } catch (e) {}
+}
+
+// ---------------------------------------------------------------- drawing
+const boardEl = document.getElementById("board");
+function sqPos(i) {
+  const f = i % 8, r = Math.floor(i / 8);
+  return flipped ? { x: 7 - f, y: r } : { x: f, y: 7 - r };
+}
+function sqSize() { return boardEl.clientWidth / 8; }
+function xy(i) { const p = sqPos(i), s = sqSize(); return `translate(${p.x * s}px, ${p.y * s}px)`; }
+
+function fit() {
+  const wide = window.innerWidth > 900;
+  const avail = wide ? Math.min(window.innerHeight - 140, window.innerWidth - 420) : Math.min(window.innerWidth - 32, window.innerHeight - 150);
+  const sq = Math.max(34, Math.floor(Math.min(avail, 720) / 8));
+  document.documentElement.style.setProperty("--sq", sq + "px");
+}
+
+function shownPly() { return view === null ? S.moves.length : view; }
+
+function draw(anim) {
+  const ply = shownPly();
+  const fen = S.fens[ply];
+  const b = boardOf(fen);
+  const curInfo = ply === S.moves.length ? info : readInfo(ply);
+  let h = "";
+  for (let i = 0; i < 64; i++) {
+    const p = sqPos(i), light = (i % 8 + Math.floor(i / 8)) % 2 === 1;
+    let coord = "";
+    if (p.x === 0) coord += `<span class="coord r">${Math.floor(i / 8) + 1}</span>`;
+    if (p.y === 7) coord += `<span class="coord f">${"abcdefgh"[i % 8]}</span>`;
+    h += `<div class="sq ${light ? "l" : "d"}" style="transform:${xy(i)}">${coord}</div>`;
+  }
+  const last = ply > 0 ? S.moves[ply - 1] : null;
+  if (last) { h += `<div class="mark last" style="transform:${xy(sqIdx(last.slice(0, 2)))}"></div><div class="mark last" style="transform:${xy(sqIdx(last.slice(2, 4)))}"></div>`; }
+  if (curInfo && curInfo.check && curInfo.king) h += `<div class="mark check" style="transform:${xy(sqIdx(curInfo.king))}"></div>`;
+  if (selected !== null && view === null) {
+    h += `<div class="mark sel" style="transform:${xy(selected)}"></div>`;
+    for (const t of targets(selected)) h += `<div class="mark ${b[t] || isEp(selected, t, b) ? "ring" : "dot"}" style="transform:${xy(t)}"></div>`;
+  }
+  h += `<div class="mark hover" id="hoverMark" style="display:none"></div>`;
+  for (let i = 0; i < 64; i++) {
+    if (!b[i]) continue;
+    h += `<div class="pc" data-sq="${i}" style="transform:${xy(i)}">${pieceSvg(b[i].c, b[i].t)}</div>`;
+  }
+  boardEl.innerHTML = h;
+  boardEl.classList.toggle("locked", !canMove());
+  if (anim && last) {
+    const moves = [[last.slice(0, 2), last.slice(2, 4)]];
+    const castle = { e1g1: ["h1", "f1"], e1c1: ["a1", "d1"], e8g8: ["h8", "f8"], e8c8: ["a8", "d8"] }[last];
+    const p = b[sqIdx(last.slice(2, 4))];
+    if (castle && p && p.t === "k") moves.push(castle);
+    for (const [from, to] of moves) {
+      const el = boardEl.querySelector(`.pc[data-sq="${sqIdx(to)}"]`);
+      if (!el) continue;
+      el.style.transform = xy(sqIdx(from));
+      el.getBoundingClientRect();
+      el.classList.add("slide");
+      el.style.transform = xy(sqIdx(to));
+      setTimeout(() => el.classList.remove("slide"), 200);
+    }
+  }
+  if (promoPending) drawPromo();
+  drawSide();
+}
+
+function isEp(from, to, b) { const p = b[from]; return p && p.t === "p" && from % 8 !== to % 8 && !b[to]; }
+function targets(from) {
+  if (!info) return [];
+  const s = sqName(from), out = new Set();
+  for (const u of info.moves.keys()) if (u.startsWith(s)) out.add(sqIdx(u.slice(2, 4)));
+  return [...out];
+}
+function canMove() {
+  return view === null && !S.result && !thinking && info && turnOf(S.fens[S.moves.length]) === S.human && info.status === "play";
+}
+
+function material(fen) {
+  const val = { p: 1, n: 3, b: 3, r: 5, q: 9, k: 0 }, start = { p: 8, n: 2, b: 2, r: 2, q: 1 };
+  const cnt = { w: {}, b: {} };
+  for (const p of boardOf(fen)) if (p) cnt[p.c][p.t] = (cnt[p.c][p.t] || 0) + 1;
+  const taken = { w: [], b: [] }; let score = 0;
+  for (const c of ["w", "b"]) {
+    const o = c === "w" ? "b" : "w";
+    for (const t of ["q", "r", "b", "n", "p"]) {
+      const missing = Math.max(0, start[t] - (cnt[o][t] || 0));
+      for (let i = 0; i < missing; i++) taken[c].push(t);
+      score += (c === "w" ? 1 : -1) * (cnt[c][t] || 0) * val[t];
+    }
+  }
+  return { taken, score };
+}
+
+function fmtClock(ms) {
+  if (ms <= 0) return "0:00";
+  const s = ms / 1000;
+  if (s < 20) return `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, "0")}.${Math.floor((s * 10) % 10)}`;
+  return `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, "0")}`;
+}
+
+function drawSide() {
+  const engine = S.human === "w" ? "b" : "w";
+  const topC = flipped ? S.human : engine, botC = flipped ? engine : S.human;
+  const label = c => c === S.human ? { n: "You", s: `Playing ${c === "w" ? "white" : "black"}` } : { n: "Ombrix", s: `Level ${S.level}` + (thinking ? ", thinking..." : "") };
+  const t = label(topC), bt = label(botC);
+  document.getElementById("topName").textContent = t.n; document.getElementById("topSub").textContent = t.s;
+  document.getElementById("botName").textContent = bt.n; document.getElementById("botSub").textContent = bt.s;
+  document.getElementById("topFace").innerHTML = pieceSvg(topC, topC === S.human ? "p" : "k");
+  document.getElementById("botFace").innerHTML = pieceSvg(botC, botC === S.human ? "p" : "k");
+  const m = material(S.fens[shownPly()]);
+  const takenHtml = c => {
+    const o = c === "w" ? "b" : "w";
+    let h = m.taken[c].map(t => pieceSvg(o, t)).join("");
+    const adv = (c === "w" ? 1 : -1) * m.score;
+    if (adv > 0) h += `<em>+${adv}</em>`;
+    return h;
+  };
+  document.getElementById("topTaken").innerHTML = takenHtml(topC);
+  document.getElementById("botTaken").innerHTML = takenHtml(botC);
+  const tcs = tc(), stm = turnOf(S.fens[S.moves.length]);
+  for (const [id, c] of [["topClock", topC], ["botClock", botC]]) {
+    const el = document.getElementById(id);
+    el.classList.toggle("hide", tcs.base === 0);
+    el.textContent = fmtClock(S.clocks[c]);
+    el.classList.toggle("on", !S.result && S.started && stm === c);
+    el.classList.toggle("low", S.clocks[c] < 20000);
+  }
+  // moves
+  const mv = document.getElementById("moves");
+  if (!S.sans.length) mv.innerHTML = `<div class="empty">Moves will show up here.</div>`;
+  else {
+    let h = "";
+    for (let i = 0; i < S.sans.length; i += 2) {
+      const cell = j => j < S.sans.length ? `<span class="m${shownPly() === j + 1 ? " cur" : ""}" data-ply="${j + 1}">${S.sans[j]}</span>` : "<span></span>";
+      h += `<div class="r"><span class="n">${i / 2 + 1}.</span>${cell(i)}${cell(i + 1)}</div>`;
+    }
+    mv.innerHTML = h;
+    if (view === null) mv.scrollTop = mv.scrollHeight;
+  }
+  // levels and picks
+  document.querySelectorAll("#levels button").forEach(b => b.classList.toggle("on", +b.dataset.v === S.level));
+  document.getElementById("levelHint").textContent = LEVELS[S.level - 1];
+  document.querySelectorAll("#times button").forEach(b => b.classList.toggle("on", b.dataset.v === S.time));
+  document.querySelectorAll("#colors button").forEach(b => b.classList.toggle("on", b.dataset.v === S.pick));
+  // status
+  const st = document.getElementById("status");
+  let msg = "";
+  if (view !== null) msg = `Looking at move ${Math.ceil(view / 2) || 0}. Press <b>&#8677;</b> to go back to the game.`;
+  else if (S.result) msg = `<b>${S.result.title}</b>. ${S.result.why}`;
+  else if (thinking) msg = "Ombrix is thinking...";
+  else if (!S.moves.length) msg = S.human === "w" ? "Your move. You play white." : "Ombrix opens the game.";
+  else msg = "Your move.";
+  if (document.getElementById("showEval").checked && S.lastScore !== null && view === null) {
+    const s = S.lastScore, white = (S.human === "w" ? -1 : 1) * s;
+    const txt = Math.abs(s) > 30000 - 600 ? (s > 0 ? "Ombrix sees a forced mate for itself" : "Ombrix sees a forced mate against it")
+      : `Ombrix rates the position ${white >= 0 ? "+" : ""}${(white / 100).toFixed(1)} for white`;
+    msg += `<br><span style="color:var(--ink-faint)">${txt}.</span>`;
+  }
+  st.innerHTML = msg;
+  document.getElementById("undo").disabled = S.moves.length === 0 || (S.moves.length === 1 && S.human === "b");
+  document.getElementById("draw").disabled = !!S.result || S.moves.length < 2;
+  document.getElementById("resign").disabled = !!S.result || S.moves.length < 1;
+}
+
+// ---------------------------------------------------------------- promotion
+function drawPromo() {
+  const { from, to, color } = promoPending;
+  const p = sqPos(to), s = sqSize();
+  const down = p.y === 0;
+  const box = document.createElement("div");
+  box.className = "promo";
+  box.style.left = p.x * s + "px";
+  box.style.top = down ? "0px" : "auto";
+  box.style.bottom = down ? "auto" : "0px";
+  let order = ["q", "n", "r", "b"];
+  let h = order.map(t => `<button data-t="${t}" title="${{ q: "Queen", n: "Knight", r: "Rook", b: "Bishop" }[t]}">${pieceSvg(color, t)}</button>`).join("");
+  h = down ? h + `<div class="x">cancel</div>` : `<div class="x">cancel</div>` + order.reverse().map(t => `<button data-t="${t}">${pieceSvg(color, t)}</button>`).join("");
+  box.innerHTML = h;
+  box.addEventListener("pointerdown", e => e.stopPropagation());
+  box.addEventListener("click", e => {
+    const b = e.target.closest("button");
+    const p2 = promoPending; promoPending = null;
+    if (b) humanMove(sqName(p2.from) + sqName(p2.to) + b.dataset.t);
+    else draw();
+  });
+  boardEl.appendChild(box);
+}
+
+// ---------------------------------------------------------------- input
+function squareAt(e) {
+  const r = boardEl.getBoundingClientRect(), s = r.width / 8;
+  const x = Math.floor((e.clientX - r.left) / s), y = Math.floor((e.clientY - r.top) / s);
+  if (x < 0 || x > 7 || y < 0 || y > 7) return null;
+  const f = flipped ? 7 - x : x, rk = flipped ? y : 7 - y;
+  return rk * 8 + f;
+}
+function tryMove(from, to) {
+  const u = sqName(from) + sqName(to);
+  if (info.moves.has(u + "q")) {
+    promoPending = { from, to, color: S.human };
+    selected = null; draw(); return true;
+  }
+  if (info.moves.has(u)) { selected = null; humanMove(u); return true; }
+  return false;
+}
+boardEl.addEventListener("pointerdown", e => {
+  if (promoPending) { promoPending = null; draw(); return; }
+  if (!canMove()) return;
+  const sq = squareAt(e); if (sq === null) return;
+  const b = boardOf(S.fens[S.moves.length]);
+  const own = b[sq] && b[sq].c === S.human;
+  if (selected !== null && !own) {
+    if (!tryMove(selected, sq)) { selected = null; draw(); }
+    return;
+  }
+  if (!own) { if (selected !== null) { selected = null; draw(); } return; }
+  const wasSelected = selected === sq;
+  selected = sq; draw();
+  const el = boardEl.querySelector(`.pc[data-sq="${sq}"]`);
+  if (!el) return;
+  boardEl.setPointerCapture(e.pointerId);
+  drag = { el, from: sq, wasSelected, moved: false, sx: e.clientX, sy: e.clientY };
+  el.classList.add("drag");
+  follow(e);
+});
+function follow(e) {
+  const r = boardEl.getBoundingClientRect(), s = r.width / 8;
+  drag.el.style.transform = `translate(${e.clientX - r.left - s / 2}px, ${e.clientY - r.top - s / 2}px)`;
+  const hm = document.getElementById("hoverMark"), sq = squareAt(e);
+  if (hm) {
+    if (sq !== null && drag.moved) { hm.style.display = "block"; hm.style.transform = xy(sq); } else hm.style.display = "none";
+  }
+}
+boardEl.addEventListener("pointermove", e => {
+  if (!drag) return;
+  if (Math.abs(e.clientX - drag.sx) + Math.abs(e.clientY - drag.sy) > 4) drag.moved = true;
+  follow(e);
+});
+function endDrag(e) {
+  if (!drag) return;
+  const d = drag; drag = null;
+  d.el.classList.remove("drag");
+  const sq = e ? squareAt(e) : null;
+  if (sq !== null && sq !== d.from && tryMove(d.from, sq)) return;
+  if (sq === d.from && d.wasSelected && !d.moved) { selected = null; }
+  draw();
+}
+boardEl.addEventListener("pointerup", endDrag);
+boardEl.addEventListener("pointercancel", () => endDrag(null));
+
+// ---------------------------------------------------------------- game flow
+function pushMove(u) {
+  const san = info.moves.get(u);
+  const before = boardOf(S.fens[S.moves.length]);
+  const capture = !!before[sqIdx(u.slice(2, 4))] || san.includes("x");
+  const mover = turnOf(S.fens[S.moves.length]);
+  if (S.started && tc().base) S.clocks[mover] += tc().inc * 1000;
+  S.moves.push(u); S.sans.push(san);
+  info = readInfo(S.moves.length);
+  S.fens.push(info.fen);
+  if (!S.started && S.moves.length >= 1) { S.started = true; lastTick = performance.now(); }
+  knock(info.check ? "check" : capture ? "capture" : "move");
+  checkEnd();
+  save();
+}
+function humanMove(u) {
+  if (!canMove() || !info.moves.has(u)) { draw(); return; }
+  view = null;
+  pushMove(u);
+  draw(true);
+  if (!S.result) engineTurn();
+}
+function engineMs() {
+  const t = tc(), c = S.human === "w" ? "b" : "w";
+  if (!t.base) return 2500;
+  const left = S.clocks[c];
+  return Math.max(60, Math.min(left / 28 + t.inc * 800, left / 6));
+}
+function engineTurn() {
+  if (S.result || info.status !== "play") return;
+  if (turnOf(S.fens[S.moves.length]) === S.human) return;
+  thinking = true;
+  const token = ++thinkToken;
+  const started = performance.now();
+  const ms = Math.round(engineMs());
+  worker.postMessage({ type: "think", token, req: posString(S.moves.length), level: S.level, ms, seed: (Math.random() * 1e9) | 0 });
+  worker.pending = { token, started, ms };
+  draw();
+}
+function onWorker(e) {
+  const m = e.data;
+  if (m.type === "ready") { if (!S.result) engineTurn(); return; }
+  if (m.type !== "move" || m.token !== thinkToken) return;
+  const parts = m.out.split(" ");
+  const u = parts[1], score = +parts[3];
+  const pause = S.level <= 8 ? Math.max(0, 350 + Math.random() * 500 - (performance.now() - worker.pending.started)) : 0;
+  setTimeout(() => {
+    if (m.token !== thinkToken) return;
+    thinking = false;
+    if (!info.moves.has(u)) { draw(); return; }
+    S.lastScore = score;
+    pushMove(u);
+    view = null;
+    draw(true);
+  }, pause);
+}
+function stopThinking() {
+  if (thinking) { thinking = false; thinkToken++; startWorker(); }
+}
+function finish(title, why) {
+  S.result = { title, why };
+  selected = null; promoPending = null;
+  stopThinking();
+  knock("end");
+  save();
+  draw();
+  showCard();
+}
+function checkEnd() {
+  const st = info.status;
+  const stm = turnOf(S.fens[S.moves.length]);
+  if (st === "checkmate") {
+    const humanWon = stm !== S.human;
+    S.result = { title: humanWon ? "You won" : "Ombrix wins", why: "Checkmate." };
+  } else if (st === "stalemate") S.result = { title: "Draw", why: "Stalemate, no legal moves left." };
+  else if (st === "repetition") S.result = { title: "Draw", why: "The same position came up three times." };
+  else if (st === "fifty") S.result = { title: "Draw", why: "Fifty moves with no capture or pawn move." };
+  else if (st === "material") S.result = { title: "Draw", why: "Not enough pieces left to mate." };
+  if (S.result) { knock("end"); setTimeout(showCard, 350); }
+}
+function showCard() {
+  if (!S.result) return;
+  const old = boardEl.querySelector(".cover"); if (old) old.remove();
+  const c = document.createElement("div");
+  c.className = "cover";
+  c.innerHTML = `<div class="card"><h2>${S.result.title}</h2><p>${S.result.why}</p><div class="row"><button class="btn go" id="again">Rematch, swap colors</button><button class="btn light" id="closeCard">Look at the board</button></div></div>`;
+  c.addEventListener("pointerdown", e => e.stopPropagation());
+  boardEl.appendChild(c);
+  c.querySelector("#again").onclick = () => newGame(true);
+  c.querySelector("#closeCard").onclick = () => c.remove();
+}
+function newGame(rematch) {
+  stopThinking();
+  if (rematch === true) S.human = S.human === "w" ? "b" : "w";
+  else S.human = S.pick === "r" ? (Math.random() < 0.5 ? "w" : "b") : S.pick;
+  S.moves = []; S.sans = []; S.fens = [START]; S.result = null; S.lastScore = null; S.started = false;
+  const t = tc(); S.clocks = { w: t.base * 1000, b: t.base * 1000 };
+  flipped = S.human === "b";
+  view = null; selected = null; promoPending = null;
+  info = readInfo(0);
+  save(); draw();
+  engineTurn();
+}
+
+function tick() {
+  const now = performance.now(), dt = now - lastTick; lastTick = now;
+  if (S.started && !S.result && tc().base) {
+    const stm = turnOf(S.fens[S.moves.length]);
+    S.clocks[stm] -= dt;
+    if (S.clocks[stm] <= 0) {
+      S.clocks[stm] = 0;
+      finish(stm === S.human ? "Ombrix wins" : "You won", stm === S.human ? "You ran out of time." : "Ombrix ran out of time.");
+    }
+    const ids = flipped ? { [S.human]: "topClock" } : { [S.human]: "botClock" };
+    const eng = S.human === "w" ? "b" : "w";
+    ids[eng] = flipped ? "botClock" : "topClock";
+    for (const c of ["w", "b"]) {
+      const el = document.getElementById(ids[c]);
+      el.textContent = fmtClock(S.clocks[c]);
+      el.classList.toggle("low", S.clocks[c] < 20000);
+    }
+  }
+  requestAnimationFrame(tick);
+}
+
+// ---------------------------------------------------------------- buttons
+function setupPicks() {
+  document.getElementById("logo").innerHTML = LOGO;
+  const lv = document.getElementById("levels");
+  lv.innerHTML = LEVELS.map((_, i) => `<button data-v="${i + 1}">${i + 1}</button>`).join("");
+  lv.onclick = e => { const b = e.target.closest("button"); if (!b) return; S.level = +b.dataset.v; save(); drawSide(); };
+  const tm = document.getElementById("times");
+  tm.innerHTML = TIMES.map(t => `<button data-v="${t.key}">${t.label}</button>`).join("");
+  tm.onclick = e => { const b = e.target.closest("button"); if (!b) return; S.time = b.dataset.v; save(); drawSide(); setStatusNote("The new time starts with the next game."); };
+  const cl = document.getElementById("colors");
+  cl.innerHTML = [["w", "White"], ["b", "Black"], ["r", "Random"]].map(([v, l]) => `<button data-v="${v}">${l}</button>`).join("");
+  cl.onclick = e => { const b = e.target.closest("button"); if (!b) return; S.pick = b.dataset.v; save(); drawSide(); setStatusNote("Your color changes with the next game."); };
+  document.getElementById("newGame").onclick = () => newGame();
+  document.getElementById("flip").onclick = () => { flipped = !flipped; draw(); };
+  document.getElementById("undo").onclick = () => {
+    stopThinking();
+    let n = S.moves.length;
+    if (turnOf(S.fens[n]) === S.human && n >= 2) n -= 2; else n -= 1;
+    if (S.human === "b" && n < 1) n = 1;
+    n = Math.max(0, n);
+    S.moves.length = n; S.sans.length = n; S.fens.length = n + 1;
+    S.result = null; view = null; selected = null; promoPending = null;
+    info = readInfo(n);
+    const cover = boardEl.querySelector(".cover"); if (cover) cover.remove();
+    save(); draw();
+    engineTurn();
+  };
+  document.getElementById("resign").onclick = () => { if (!S.result) finish("Ombrix wins", "You resigned."); };
+  document.getElementById("draw").onclick = () => {
+    if (S.result) return;
+    const s = S.lastScore;
+    const accept = s !== null && ((s <= 15 && S.moves.length >= 40) || s <= -150);
+    if (accept) finish("Draw", "Ombrix accepted your draw offer.");
+    else setStatusNote("Ombrix wants to play on.");
+  };
+  document.getElementById("moves").onclick = e => {
+    const m = e.target.closest(".m"); if (!m) return;
+    const p = +m.dataset.ply; view = p === S.moves.length ? null : p; selected = null; draw();
+  };
+  const nav = d => {
+    let p = shownPly();
+    p = d === "first" ? 0 : d === "last" ? S.moves.length : Math.max(0, Math.min(S.moves.length, p + d));
+    view = p === S.moves.length ? null : p; selected = null; draw();
+  };
+  document.getElementById("navFirst").onclick = () => nav("first");
+  document.getElementById("navPrev").onclick = () => nav(-1);
+  document.getElementById("navNext").onclick = () => nav(1);
+  document.getElementById("navLast").onclick = () => nav("last");
+  document.addEventListener("keydown", e => {
+    if (e.key === "ArrowLeft") nav(-1); else if (e.key === "ArrowRight") nav(1);
+    else if (e.key === "ArrowUp") nav("first"); else if (e.key === "ArrowDown") nav("last");
+  });
+  document.getElementById("showEval").onchange = () => drawSide();
+  document.getElementById("pgn").onclick = () => {
+    const d = new Date(), date = `${d.getFullYear()}.${String(d.getMonth() + 1).padStart(2, "0")}.${String(d.getDate()).padStart(2, "0")}`;
+    const res = !S.result ? "*" : S.result.title === "Draw" ? "1/2-1/2" : (S.result.title === "You won") === (S.human === "w") ? "1-0" : "0-1";
+    const names = S.human === "w" ? ["You", `Ombrix level ${S.level}`] : [`Ombrix level ${S.level}`, "You"];
+    let body = "";
+    S.sans.forEach((s, i) => { body += (i % 2 === 0 ? `${i / 2 + 1}. ` : "") + s + " "; });
+    const pgn = `[Event "Casual game"]\n[Date "${date}"]\n[White "${names[0]}"]\n[Black "${names[1]}"]\n[Result "${res}"]\n\n${body}${res}\n`;
+    navigator.clipboard.writeText(pgn).then(() => setStatusNote("The game is copied as PGN."), () => setStatusNote("Copying did not work in this browser."));
+  };
+  window.addEventListener("resize", () => { fit(); draw(); });
+}
+let noteTimer = null;
+function setStatusNote(t) {
+  drawSide();
+  const st = document.getElementById("status");
+  st.innerHTML += `<br><span style="color:var(--ochre)">${t}</span>`;
+  clearTimeout(noteTimer); noteTimer = setTimeout(drawSide, 2600);
+}
+
+(async () => {
+  fit();
+  setupPicks();
+  load();
+  try { await bootEngine(); }
+  catch (e) { document.getElementById("loading").textContent = "This browser could not start the engine."; return; }
+  if (S.fens.length !== S.moves.length + 1) { S.moves = []; S.sans = []; S.fens = [START]; }
+  info = readInfo(S.moves.length);
+  if (S.fens[S.moves.length] !== info.fen) { S.moves = []; S.sans = []; S.fens = [START]; S.result = null; info = readInfo(0); }
+  if (!S.clocks || (!S.started && !S.moves.length)) { const t = tc(); S.clocks = { w: t.base * 1000, b: t.base * 1000 }; }
+  flipped = S.human === "b";
+  document.getElementById("loading").remove();
+  draw();
+  lastTick = performance.now();
+  requestAnimationFrame(tick);
+  if (S.result) showCard();
+})();
+</script>
+</body>
+</html>

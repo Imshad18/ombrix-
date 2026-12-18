@@ -14,7 +14,7 @@ fn decode(rec: &[u8], wdl: f32) -> Sample {
     let stm = rec[27] as usize;
     let mut s = Sample { fs: [0; 32], fn_: [0; 32], n: 0, bucket: 0, target: 0.0 };
     let mut o = occ; let mut i = 0usize;
-    while o != 0 {
+    while o != 0 && i < 32 {
         let sq = o.trailing_zeros() as usize; o &= o - 1;
         let p = (rec[8 + i / 2] >> ((i & 1) * 4)) & 15;
         let c = (p / 6) as usize; let pt = (p % 6) as usize;
@@ -26,7 +26,8 @@ fn decode(rec: &[u8], wdl: f32) -> Sample {
     s.bucket = (((i - 2) / 4).min(OUT_BUCKETS - 1)) as u8;
     let (score, result) = if stm == 0 { (score_w, result_w) } else { (-score_w, 1.0 - result_w) };
     let ps = 1.0 / (1.0 + (-score / SCALE as f32).exp());
-    s.target = (1.0 - wdl) * ps + wdl * result;
+    // result byte 3 means the game result is unknown (position-only data): use the score alone
+    s.target = if rec[26] == 3 { ps } else { (1.0 - wdl) * ps + wdl * result };
     s
 }
 
@@ -42,11 +43,12 @@ impl Rng {
     fn f(&mut self) -> f32 { (self.next() >> 40) as f32 / (1u64 << 24) as f32 }
 }
 
-fn grad_chunk(p: &Params, data: &[Sample], g: &mut Params) -> f64 {
+fn grad_chunk(p: &Params, data: &[[u8; 32]], wdl: f32, g: &mut Params) -> f64 {
     let mut loss = 0.0f64;
     let mut acc_s = vec![0f32; H]; let mut acc_n = vec![0f32; H];
     let mut d_s = vec![0f32; H]; let mut d_n = vec![0f32; H];
-    for s in data {
+    for rec in data {
+        let s = &decode(rec, wdl);
         acc_s.copy_from_slice(&p.fb); acc_n.copy_from_slice(&p.fb);
         for k in 0..s.n as usize {
             let a = s.fs[k] as usize * H; let b = s.fn_[k] as usize * H;
@@ -99,10 +101,15 @@ fn main() {
     let wdl: f32 = args[3].parse().unwrap();
     let lr0: f32 = args[4].parse().unwrap();
     let threads = std::thread::available_parallelism().map(|n| n.get()).unwrap_or(4);
-    let mut raw = Vec::new();
-    for f in &args[5..] { std::fs::File::open(f).unwrap().read_to_end(&mut raw).unwrap(); }
-    let mut data: Vec<Sample> = raw.chunks_exact(32).map(|r| decode(r, wdl)).collect();
-    drop(raw);
+    let mut data: Vec<[u8; 32]> = Vec::new();
+    for f in &args[5..] {
+        let mut file = std::fs::File::open(f).unwrap();
+        let n = file.metadata().unwrap().len() as usize / 32;
+        let start = data.len();
+        data.resize(start + n, [0u8; 32]);
+        let bytes = unsafe { std::slice::from_raw_parts_mut(data[start..].as_mut_ptr() as *mut u8, n * 32) };
+        file.read_exact(bytes).unwrap();
+    }
     eprintln!("{} samples, {} threads, H={}", data.len(), threads, H);
     let mut rng = Rng(0xDEADBEEF12345);
     // shuffle
@@ -129,7 +136,7 @@ fn main() {
                 let hs: Vec<_> = (0..threads).map(|t| {
                     let pr = &p;
                     let part = &batch[t * chunk..if t + 1 == threads { BATCH } else { (t + 1) * chunk }];
-                    sc.spawn(move || { let mut g = Params::zeros(); let l = grad_chunk(pr, part, &mut g); (g, l) })
+                    sc.spawn(move || { let mut g = Params::zeros(); let l = grad_chunk(pr, part, wdl, &mut g); (g, l) })
                 }).collect();
                 hs.into_iter().map(|h| h.join().unwrap()).collect()
             });
@@ -158,7 +165,7 @@ fn main() {
             }
         }
         let mut vg = Params::zeros();
-        let vl = grad_chunk(&p, val, &mut vg) / val.len().max(1) as f64;
+        let vl = grad_chunk(&p, val, wdl, &mut vg) / val.len().max(1) as f64;
         eprintln!("epoch {} train {:.6} val {:.6} time {:.1}s", ep + 1, eloss / (batches * BATCH) as f64, vl, t0.elapsed().as_secs_f64());
         quantize(&p, out);
     }

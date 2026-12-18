@@ -17,12 +17,13 @@ fn main() {
         let ml = movegen::legal_moves(&pos);
         let d = nnue::Delta::from_move(&pos, ml.moves[0]);
         let mut acc2 = acc;
+        let mut after = pos; after.make_move(ml.moves[0]);
         let t = std::time::Instant::now();
         let mut s = 0i64;
         for _ in 0..2_000_000 { s += nnue::evaluate(net, std::hint::black_box(&acc), &pos) as i64; }
         let e = t.elapsed().as_secs_f64();
         let t = std::time::Instant::now();
-        for _ in 0..2_000_000 { nnue::apply(net, std::hint::black_box(&acc), &mut acc2, &d); std::hint::black_box(&acc2); }
+        for _ in 0..2_000_000 { nnue::apply(net, std::hint::black_box(&acc), &mut acc2, &d, &after); std::hint::black_box(&acc2); }
         let u = t.elapsed().as_secs_f64();
         println!("eval {:.1} ns, update {:.1} ns ({})", e * 500.0, u * 500.0, s);
         return;

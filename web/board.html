@@ -45,22 +45,26 @@ button { font: inherit; color: inherit; }
 body.tall .page { flex-direction: column; justify-content: flex-start; padding: 6px; gap: 6px; }
 .left { display: flex; flex-direction: column; gap: 8px; }
 
-.who { display: flex; align-items: center; justify-content: space-between; height: 44px; gap: 10px; overflow: hidden; }
+.who { display: flex; align-items: center; justify-content: space-between; height: 44px; gap: 10px; overflow: hidden; width: 0; min-width: 100%; }
 .who .nl { display: flex; align-items: center; gap: 8px; min-width: 0; }
-.who .name { display: flex; align-items: center; gap: 10px; min-width: 0; }
+.who .name > div:last-child { min-width: 0; flex: 1 1 auto; }
+.who small { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.who .name { display: flex; align-items: center; gap: 10px; min-width: 0; flex: 1 1 auto; }
 .who .face { width: 36px; height: 36px; border-radius: 4px; background: var(--panel-2); border: 1px solid var(--line); display: grid; place-items: center; flex: none; }
 .who .face svg { width: 28px; height: 28px; }
 .who b { font-weight: 600; letter-spacing: 0.01em; }
 .who small { color: var(--ink-faint); display: block; font-size: 12px; margin-top: -2px; }
-.who .taken { font-size: 12px; color: var(--ink-soft); display: flex; align-items: center; gap: 1px; height: 20px; overflow: hidden; }
+.who .taken { font-size: 12px; color: var(--ink-soft); display: flex; align-items: center; gap: 1px; height: 20px; overflow: hidden; min-width: 0; flex: 0 1 auto; }
+.who b { flex: none; }
 .watchbar { display: flex; align-items: center; gap: 6px; padding: 7px 10px; border-bottom: 1px solid var(--line); background: var(--panel-2); font-size: 12.5px; color: var(--ink-soft); }
 .watchbar span { flex: 1; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .watchbar .btn { padding: 4px 8px; font-size: 12px; white-space: nowrap; }
 #watchPick { width: 100%; background: var(--panel-2); color: var(--ink); border: 1px solid var(--line); border-radius: 3px; padding: 6px; font: 13px var(--font); }
-.who .taken .tray { display: inline-flex; align-items: center; padding: 1px 4px 1px 2px; border-radius: 3px; background: #c4b69c; box-shadow: inset 0 0 0 1px #8f8169; }
+.who .taken .tray { display: inline-flex; align-items: center; padding: 1px 4px 1px 2px; border-radius: 3px; background: #c4b69c; box-shadow: inset 0 0 0 1px #8f8169; min-width: 0; overflow: hidden; }
+.who .taken svg.s { margin-left: -6px; }
 .who .taken svg { width: 18px; height: 18px; margin-right: -4px; flex: none; }
 .who .taken svg:last-child { margin-right: 0; }
-.who .taken em { font-style: normal; margin-left: 6px; color: var(--ink-soft); font-weight: 600; }
+.who .taken em { flex: none; font-style: normal; margin-left: 6px; color: var(--ink-soft); font-weight: 600; }
 .clock { font: 600 22px/1 var(--font); font-variant-numeric: tabular-nums; letter-spacing: 0.02em; padding: 8px 12px; min-width: 104px; text-align: right; border-radius: 4px; background: #3a342d; color: var(--ink-faint); border: 1px solid var(--line); }
 .clock.on { background: var(--ink); color: #1e1b17; border-color: var(--ink); }
 .clock.low.on { background: var(--clay); color: #fff7ea; border-color: var(--clay); }
@@ -242,6 +246,7 @@ body.tall .rvmodes .btn { padding: 3px 6px; font-size: 11.5px; white-space: nowr
 body.tall .tabs button { font-size: 11.5px; white-space: nowrap; padding: 8px 0 7px; }
 .rvmodes .pick { flex-wrap: nowrap; }
 body.tall .rvprog { padding: 5px 10px 0; }
+body.cr1 .rvprog, body.cr2 .rvgraph, body.cr3 .rvmodes { display: none !important; }
 body.tall .rvbody .moves.rv { display: block; height: auto; white-space: normal; overflow: visible; }
 body.tall .rvbody .moves.rv .r { display: grid; }
 </style>
@@ -704,6 +709,7 @@ function graphSvg() {
 function drawReview() {
   const pane = document.getElementById("paneReview");
   if (!pane.classList.contains("on")) return;
+  requestAnimationFrame(fitPanel);
   const n = S.moves.length, stats = reviewStats();
   const prog = document.getElementById("rvProgress");
   prog.style.display = stats.done < n ? "block" : "none";
@@ -900,7 +906,7 @@ function fit() {
   const wTop = Math.max(14, Math.round(H * 0.025)), wBot = Math.max(22, Math.round(H * 0.05));
   const tTop = 6, tBot = Math.max(10, Math.round(H * 0.02));
   const wideSq = Math.floor(Math.min(H - wTop - wBot - bars - 20, W - 24 - 18 - 320 - 20 - (hb ? 30 : 0)) / 8);
-  const panelMin = reviewing() ? 330 : 236;
+  const panelMin = reviewing() ? 180 : 236;
   const tallSq = Math.floor(Math.min(W - 12 - 8 - (hb ? 22 : 0), H - tTop - tBot - bars - 8 - 6 - panelMin) / 8);
   const wide = wideSq >= tallSq * 0.9;
   document.body.classList.toggle("tall", !wide);
@@ -927,6 +933,22 @@ function fit() {
       document.documentElement.scrollHeight > H || document.documentElement.scrollWidth > W;
     if (!spill) break;
     sq -= 2; apply();
+  }
+  fitPanel();
+}
+
+// On a phone the review panel sits under the board; drop the less needed parts when it is short.
+function fitPanel() {
+  const b = document.body, lv = ["cr1", "cr2", "cr3"];
+  lv.forEach(c => b.classList.remove(c));
+  if (!b.classList.contains("tall")) return;
+  const pane = document.getElementById("paneReview");
+  if (!pane.classList.contains("on")) return;
+  const side = document.querySelector(".side"), body = document.getElementById("rvBody"), nav = pane.querySelector(".nav");
+  for (const c of lv) {
+    const clipped = nav.getBoundingClientRect().bottom > side.getBoundingClientRect().bottom - 1;
+    if (!clipped && (c === "cr3" || body.clientHeight >= 46)) return;
+    b.classList.add(c);
   }
 }
 
@@ -1080,7 +1102,7 @@ function drawSide() {
   const m = material(S.fens[shownPly()]);
   const takenHtml = c => {
     const o = c === "w" ? "b" : "w";
-    let h = m.taken[c].length ? `<span class="tray">${m.taken[c].map(t => pieceSvg(o, t, true)).join("")}</span>` : "";
+    let h = m.taken[c].length ? `<span class="tray">${m.taken[c].map((t, i, a) => { const s = pieceSvg(o, t, true); return i && a[i - 1] === t ? s.replace("<svg", '<svg class="s"') : s; }).join("")}</span>` : "";
     const adv = (c === "w" ? 1 : -1) * m.score;
     if (adv > 0) h += `<em>+${adv}</em>`;
     return h;
@@ -1090,7 +1112,8 @@ function drawSide() {
   const tcs = tc(), stm = turnOf(S.fens[S.moves.length]);
   for (const [id, c] of [["topClock", topC], ["botClock", botC]]) {
     const el = document.getElementById(id);
-    el.classList.toggle("hide", tcs.base === 0 || !!S.watch);
+    el.classList.toggle("hide", tcs.base === 0);
+    el.style.display = S.watch ? "none" : "";
     el.textContent = fmtClock(S.clocks[c]);
     el.classList.toggle("on", !S.result && S.started && stm === c);
     el.classList.toggle("low", S.clocks[c] < 20000);

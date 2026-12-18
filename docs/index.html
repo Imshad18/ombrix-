@@ -28,7 +28,7 @@
 }
 * { box-sizing: border-box; }
 ::selection { background: var(--ochre); color: #1e1b17; }
-html, body { margin: 0; height: 100%; }
+html, body { margin: 0; height: 100%; overflow: hidden; overscroll-behavior: none; }
 body {
   background-color: var(--bg);
   background-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='160' height='160'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='2' stitchTiles='stitch'/><feColorMatrix values='0 0 0 0 0.9  0 0 0 0 0.8  0 0 0 0 0.6  0 0 0 0.05 0'/></filter><rect width='160' height='160' filter='url(%23n)'/></svg>");
@@ -39,16 +39,18 @@ body {
 button { font: inherit; color: inherit; }
 :focus-visible { outline: 2px solid var(--ochre); outline-offset: 2px; }
 
-.page { display: flex; gap: 22px; justify-content: center; align-items: flex-start; padding: 18px 14px 28px; }
+.page { display: flex; gap: 18px; justify-content: center; align-items: center; padding: 12px; height: 100vh; height: 100dvh; overflow: hidden; }
+body.tall .page { flex-direction: column; justify-content: flex-start; padding: 6px; gap: 6px; }
 .left { display: flex; flex-direction: column; gap: 8px; }
 
-.who { display: flex; align-items: center; justify-content: space-between; height: 44px; gap: 10px; }
+.who { display: flex; align-items: center; justify-content: space-between; height: 44px; gap: 10px; overflow: hidden; }
+.who .nl { display: flex; align-items: center; gap: 8px; min-width: 0; }
 .who .name { display: flex; align-items: center; gap: 10px; min-width: 0; }
 .who .face { width: 36px; height: 36px; border-radius: 4px; background: var(--panel-2); border: 1px solid var(--line); display: grid; place-items: center; flex: none; }
 .who .face svg { width: 28px; height: 28px; }
 .who b { font-weight: 600; letter-spacing: 0.01em; }
 .who small { color: var(--ink-faint); display: block; font-size: 12px; margin-top: -2px; }
-.who .taken { font-size: 12px; color: var(--ink-soft); display: flex; align-items: center; gap: 1px; height: 18px; }
+.who .taken { font-size: 12px; color: var(--ink-soft); display: flex; align-items: center; gap: 1px; height: 18px; overflow: hidden; }
 .who .taken svg { width: 16px; height: 16px; margin-right: -5px; }
 .who .taken em { font-style: normal; margin-left: 8px; color: var(--ink-faint); }
 .clock { font: 600 22px/1 "Courier New", ui-monospace, monospace; padding: 8px 12px; min-width: 104px; text-align: right; border-radius: 4px; background: #3a342d; color: var(--ink-faint); border: 1px solid var(--line); }
@@ -114,7 +116,7 @@ button { font: inherit; color: inherit; }
 .card p { margin: 0 0 16px; color: #6d5d4c; }
 .card .row { display: flex; gap: 10px; justify-content: center; }
 
-.side { width: 340px; background: var(--panel); border: 1px solid var(--line); border-radius: 6px; box-shadow: 3px 3px 0 var(--stamp); display: flex; flex-direction: column; overflow: hidden; }
+.side { width: 320px; min-height: 0; flex: none; background: var(--panel); border: 1px solid var(--line); border-radius: 6px; box-shadow: 3px 3px 0 var(--stamp); display: flex; flex-direction: column; overflow: hidden; }
 .side header { padding: 14px 16px 10px; border-bottom: 1px solid var(--line); display: flex; align-items: center; gap: 10px; }
 .side header svg { width: 34px; height: 34px; flex: none; }
 .side header h1 { margin: 0; font: italic 600 26px/1 Georgia, serif; letter-spacing: 0.01em; }
@@ -139,7 +141,26 @@ button { font: inherit; color: inherit; }
 .bar { display: flex; gap: 7px; flex-wrap: wrap; }
 .bar .btn { flex: 1; padding: 8px 6px; font-size: 13px; }
 
-.moves { flex: 1; min-height: 150px; max-height: 300px; overflow-y: auto; padding: 6px 0; font-size: 14.5px; }
+.moves { flex: 1; min-height: 0; overflow-y: auto; padding: 6px 0; font-size: 14.5px; }
+.tabs { display: flex; border-bottom: 1px solid var(--line); flex: none; }
+.tabs button { all: unset; cursor: pointer; flex: 1; text-align: center; padding: 9px 0 8px; font: 600 13px/1 Georgia, serif; letter-spacing: 0.06em; text-transform: uppercase; color: var(--ink-faint); border-bottom: 3px solid transparent; }
+.tabs button.on { color: var(--ink); border-bottom-color: var(--clay); }
+.pane { display: none; flex-direction: column; flex: 1; min-height: 0; }
+.pane.on { display: flex; }
+#paneSetup { overflow-y: auto; }
+.bar { flex-wrap: nowrap !important; gap: 5px !important; }
+.bar .btn { padding: 7px 2px !important; font-size: 12.5px !important; white-space: nowrap; }
+body.tall .side header { display: none; }
+body.tall .moves { flex: none; display: flex; overflow-x: auto; overflow-y: hidden; white-space: nowrap; height: 34px; padding: 4px 6px; align-items: center; }
+body.tall .moves .r { display: inline-flex; gap: 3px; padding: 0 4px; background: none; align-items: center; }
+body.tall .moves .empty { padding: 0 8px; }
+body.tall .status { flex: 1; min-height: 0; overflow: hidden; padding: 6px 12px; }
+body.tall .foot { padding: 6px 12px; }
+body.tall .foot span { display: none; }
+body.tall .sec { padding: 8px 12px; }
+body.tall .frame { padding: 4px; }
+body.tall .evalbar { width: 14px; }
+body.tall .evalbar span { font-size: 8px; }
 .moves .r { display: grid; grid-template-columns: 40px 1fr 1fr; padding: 1px 12px; }
 .moves .r:nth-child(odd) { background: rgba(255, 245, 225, 0.03); }
 .moves .n { color: var(--ink-faint); }
@@ -149,7 +170,7 @@ button { font: inherit; color: inherit; }
 .moves .empty { color: var(--ink-faint); padding: 8px 16px; font-style: italic; }
 .nav { display: flex; gap: 6px; padding: 8px 12px; border-top: 1px solid var(--line); }
 .nav .btn { flex: 1; padding: 6px 0; box-shadow: none; }
-.status { padding: 10px 16px 12px; color: var(--ink-soft); font-size: 13.5px; border-top: 1px solid var(--line); min-height: 42px; }
+.status { flex: none; padding: 10px 16px 12px; color: var(--ink-soft); font-size: 13.5px; border-top: 1px solid var(--line); min-height: 42px; }
 .status b { color: var(--ink); font-weight: 600; }
 .foot { display: flex; gap: 12px; justify-content: space-between; align-items: center; padding: 9px 16px; border-top: 1px solid var(--line); font-size: 12.5px; color: var(--ink-faint); }
 .foot label { display: flex; gap: 6px; align-items: center; cursor: pointer; }
@@ -157,14 +178,6 @@ button { font: inherit; color: inherit; }
 
 .loading { position: fixed; inset: 0; display: grid; place-items: center; background: var(--bg); z-index: 99; font: italic 20px Georgia, serif; color: var(--ink-soft); }
 
-@media (max-width: 900px) {
-  .frame { padding: 4px; }
-  .evalbar { width: 14px; }
-  .evalbar span { font-size: 8px; }
-  .page { flex-direction: column; align-items: center; padding: 8px 6px 20px; gap: 12px; }
-  .side { width: min(100%, calc(var(--sq) * 8 + 20px)); }
-  .moves { max-height: 180px; }
-}
 </style>
 </head>
 <body>
@@ -172,20 +185,22 @@ button { font: inherit; color: inherit; }
 <div class="page">
   <div class="left">
     <div class="who" id="topBar">
-      <div class="name"><div class="face" id="topFace"></div><div><b id="topName">Ombrix</b><small id="topSub">Level 5</small><div class="taken" id="topTaken"></div></div></div>
+      <div class="name"><div class="face" id="topFace"></div><div><div class="nl"><b id="topName">Ombrix</b><div class="taken" id="topTaken"></div></div><small id="topSub">Level 5</small></div></div>
       <div class="clock" id="topClock">5:00</div>
     </div>
     <div class="boardrow"><div class="evalbar" id="evalbar"><div class="fill"></div><span id="evaltext"></span></div><div class="frame"><div class="board" id="board"></div></div></div>
     <div class="who" id="botBar">
-      <div class="name"><div class="face" id="botFace"></div><div><b id="botName">You</b><small id="botSub">Playing white</small><div class="taken" id="botTaken"></div></div></div>
+      <div class="name"><div class="face" id="botFace"></div><div><div class="nl"><b id="botName">You</b><div class="taken" id="botTaken"></div></div><small id="botSub">Playing white</small></div></div>
       <div class="clock" id="botClock">5:00</div>
     </div>
   </div>
   <aside class="side">
     <header>
       <span id="logo"></span>
-      <div><h1>Ombrix</h1><p>A chess engine written from scratch in Rust, running right here in your browser.</p></div>
+      <div><h1>Ombrix</h1><p>Rust chess engine, running in your browser</p></div>
     </header>
+    <nav class="tabs"><button data-tab="panePlay" class="on">Game</button><button data-tab="paneSetup">New game</button></nav>
+    <div class="pane" id="paneSetup">
     <div class="sec">
       <h3>Strength</h3>
       <div class="pick levels" id="levels"></div>
@@ -206,7 +221,9 @@ button { font: inherit; color: inherit; }
       <div class="hint" id="themeHint"></div>
       <div class="custom" id="customColors"><label>Light <input type="color" id="cLight"></label><label>Dark <input type="color" id="cDark"></label></div>
     </div>
-    <div class="sec"><button class="btn go" id="newGame" style="width:100%">New game</button></div>
+    <div class="sec" style="border-bottom:0"><button class="btn go" id="newGame" style="width:100%">Start new game</button></div>
+    </div>
+    <div class="pane on" id="panePlay">
     <div class="moves" id="moves"></div>
     <div class="nav">
       <button class="btn" id="navFirst" title="First move">&#8676;</button>
@@ -219,7 +236,7 @@ button { font: inherit; color: inherit; }
         <button class="btn" id="undo">Take back</button>
         <button class="btn" id="hints" title="Shortcut: H">Hints off</button>
         <button class="btn" id="flip">Flip</button>
-        <button class="btn" id="draw">Offer draw</button>
+        <button class="btn" id="draw">Draw</button>
         <button class="btn" id="resign">Resign</button>
       </div>
     </div>
@@ -228,6 +245,7 @@ button { font: inherit; color: inherit; }
       <label><input type="checkbox" id="sound" checked> Sound</label>
       <span>Right-click or Esc clears premoves</span>
       <button class="btn" id="pgn" style="padding:4px 8px;font-size:12px;box-shadow:none">Copy PGN</button>
+    </div>
     </div>
   </aside>
 </div>
@@ -550,15 +568,26 @@ function sqSize() { return boardEl.clientWidth / 8; }
 function xy(i) { const p = sqPos(i), s = sqSize(); return `translate(${p.x * s}px, ${p.y * s}px)`; }
 
 function fit() {
-  const vv = window.visualViewport;
-  const W = vv ? vv.width : window.innerWidth, H = vv ? vv.height : window.innerHeight;
-  const wide = W > 900;
-  const bar = S.hints ? (wide ? 30 : 20) : 0;
-  let avail;
-  if (wide) avail = Math.min(H - 150, W - 400 - bar);
-  else avail = Math.min(W - 20 - bar, Math.max(H - 130, 260));
-  const sq = Math.max(30, Math.floor(avail / 8));
+  const W = window.innerWidth, H = window.innerHeight;
+  const hb = S.hints;
+  const bars = 44 * 2 + 8 * 2;
+  // side by side: board column next to a 320px panel
+  const wideSq = Math.floor(Math.min(H - 24 - bars - 20, W - 24 - 18 - 320 - 20 - (hb ? 30 : 0)) / 8);
+  // stacked: board on top, a short panel under it
+  const panelMin = 236;
+  const tallSq = Math.floor(Math.min(W - 12 - 8 - (hb ? 22 : 0), H - 12 - bars - 8 - 6 - panelMin) / 8);
+  const wide = wideSq >= tallSq * 0.9;
+  document.body.classList.toggle("tall", !wide);
+  const sq = Math.max(24, wide ? wideSq : tallSq);
   document.documentElement.style.setProperty("--sq", sq + "px");
+  const page = document.querySelector(".page"), side = document.querySelector(".side");
+  page.style.height = H + "px";
+  const leftH = bars + 8 * sq + (wide ? 20 : 8);
+  if (wide) { side.style.width = ""; side.style.height = leftH + "px"; }
+  else {
+    side.style.width = (8 * sq + 8 + (hb ? 22 : 0)) + "px";
+    side.style.height = Math.max(120, H - 12 - leftH - 6) + "px";
+  }
 }
 
 function shownPly() { return view === null ? S.moves.length : view; }
@@ -994,12 +1023,12 @@ function setupPicks() {
   lv.onclick = e => { const b = e.target.closest("button"); if (!b) return; S.level = +b.dataset.v; save(); drawSide(); };
   const tm = document.getElementById("times");
   tm.innerHTML = TIME_GROUPS.map(([g, ks]) => `<div class="tg"><span>${g}</span><div class="pick">${ks.map(k => `<button data-v="${k}">${tcLabel(k)}</button>`).join("")}</div></div>`).join("");
-  tm.onclick = e => { const b = e.target.closest("button"); if (!b) return; S.time = b.dataset.v; save(); drawSide(); setStatusNote("The new time starts with the next game."); };
+  tm.onclick = e => { const b = e.target.closest("button"); if (!b) return; S.time = b.dataset.v; save(); drawSide(); };
   const cMin = document.getElementById("cMin"), cInc = document.getElementById("cInc");
   cMin.value = S.custom.m; cInc.value = S.custom.s;
   const setCustom = () => {
     const m = Math.min(300, Math.max(0.25, parseFloat(cMin.value) || 7)), sec = Math.min(180, Math.max(0, parseInt(cInc.value) || 0));
-    S.custom = { m, s: sec }; save(); setStatusNote(`Custom time set to ${m} min + ${sec} sec. It starts with the next game.`);
+    S.custom = { m, s: sec }; save();
   };
   cMin.onchange = setCustom; cInc.onchange = setCustom;
   const th = document.getElementById("themes");
@@ -1013,8 +1042,13 @@ function setupPicks() {
   document.getElementById("hints").onclick = toggleHints;
   const cl = document.getElementById("colors");
   cl.innerHTML = [["w", "White"], ["b", "Black"], ["r", "Random"]].map(([v, l]) => `<button data-v="${v}">${l}</button>`).join("");
-  cl.onclick = e => { const b = e.target.closest("button"); if (!b) return; S.pick = b.dataset.v; save(); drawSide(); setStatusNote("Your color changes with the next game."); };
-  document.getElementById("newGame").onclick = () => newGame();
+  cl.onclick = e => { const b = e.target.closest("button"); if (!b) return; S.pick = b.dataset.v; save(); drawSide(); };
+  const showTab = id => document.querySelectorAll(".tabs button").forEach(b => {
+    b.classList.toggle("on", b.dataset.tab === id);
+    document.getElementById(b.dataset.tab).classList.toggle("on", b.dataset.tab === id);
+  });
+  document.querySelector(".tabs").onclick = e => { const b = e.target.closest("button"); if (b) showTab(b.dataset.tab); };
+  document.getElementById("newGame").onclick = () => { showTab("panePlay"); newGame(); };
   document.getElementById("flip").onclick = () => { flipped = !flipped; draw(); };
   document.getElementById("undo").onclick = () => {
     stopThinking();

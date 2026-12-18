@@ -22,6 +22,7 @@
   --last: rgba(232, 190, 74, 0.55);
   --sel: rgba(214, 150, 50, 0.7);
   --stamp: #0f0d0b;
+  --frame: #2f3a24;
   --sq: 72px;
   accent-color: var(--ochre);
 }
@@ -55,7 +56,7 @@ button { font: inherit; color: inherit; }
 .clock.low.on { background: var(--clay); color: #fff7ea; border-color: var(--clay); }
 .clock.hide { visibility: hidden; }
 
-.frame { padding: 10px; background: #3b2a1d; border-radius: 6px; box-shadow: 0 0 0 1px #24170e inset, 3px 3px 0 var(--stamp); }
+.frame { padding: 10px; background: var(--frame); border-radius: 6px; box-shadow: 0 0 0 1px #24170e inset, 3px 3px 0 var(--stamp); }
 .board { position: relative; width: calc(var(--sq) * 8); height: calc(var(--sq) * 8); touch-action: none; user-select: none; -webkit-user-select: none; }
 .sq { position: absolute; width: var(--sq); height: var(--sq); }
 .sq.l { background: var(--light-sq); }
@@ -72,7 +73,28 @@ button { font: inherit; color: inherit; }
 .mark.hover { box-shadow: inset 0 0 0 calc(var(--sq) * 0.055) rgba(250, 240, 220, 0.75); }
 .mark.dot::after { content: ""; position: absolute; left: 50%; top: 50%; width: 30%; height: 30%; transform: translate(-50%, -50%); border-radius: 50%; background: rgba(40, 28, 18, 0.28); }
 .mark.ring::after { content: ""; position: absolute; inset: 4%; border-radius: 50%; border: calc(var(--sq) * 0.08) solid rgba(40, 28, 18, 0.28); }
-.mark.pre { background: rgba(180, 83, 42, 0.45); }
+.mark.pre { background: rgba(214, 72, 40, 0.5); }
+.mark.pre.to { background: rgba(214, 72, 40, 0.62); }
+.arrows { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; z-index: 5; }
+.boardrow { display: flex; gap: 8px; align-items: stretch; }
+.evalbar { width: 22px; flex: none; position: relative; border-radius: 4px; overflow: hidden; background: #2b2520; box-shadow: 0 0 0 1px #0f0d0b, 2px 2px 0 var(--stamp); display: none; }
+.evalbar.on { display: block; }
+.evalbar .fill { position: absolute; left: 0; right: 0; bottom: 0; background: #f3ead8; transition: height 0.35s ease; }
+.evalbar.flip .fill { bottom: auto; top: 0; }
+.evalbar span { position: absolute; left: 0; right: 0; text-align: center; font: 700 10px/1 Georgia, serif; }
+.tg { display: flex; gap: 8px; align-items: center; margin-bottom: 5px; }
+.tg > span { width: 62px; flex: none; font-size: 12px; color: var(--ink-faint); }
+.custom { display: none; gap: 12px; margin-top: 8px; font-size: 13px; color: var(--ink-soft); align-items: center; flex-wrap: wrap; }
+.custom.on { display: flex; }
+.custom label { display: flex; gap: 6px; align-items: center; }
+.custom input[type=number] { width: 64px; background: var(--panel-2); border: 1px solid var(--line); color: var(--ink); padding: 4px 6px; border-radius: 3px; font: inherit; }
+.custom input[type=color] { width: 36px; height: 26px; border: 1px solid var(--line); background: none; padding: 0; cursor: pointer; }
+.pick.swatches button { width: 36px; height: 36px; padding: 0; display: grid; grid-template-columns: 1fr 1fr; grid-template-rows: 1fr 1fr; overflow: hidden; border: 2px solid var(--line); }
+.pick.swatches button.on { border-color: var(--ink); background: none; box-shadow: 2px 2px 0 var(--stamp); }
+.pick.swatches button i { display: block; }
+.pick.swatches button.cust { display: grid; place-items: center; font-size: 17px; }
+.btn.hint-on { background: var(--ochre); color: #231a10; border-color: #a77a26; }
+.hintline { color: var(--ochre); }
 .pc { position: absolute; width: var(--sq); height: var(--sq); left: 0; top: 0; will-change: transform; cursor: grab; z-index: 2; }
 .pc svg { width: 100%; height: 100%; display: block; pointer-events: none; }
 .pc.slide { transition: transform 0.16s ease-out; }
@@ -136,6 +158,9 @@ button { font: inherit; color: inherit; }
 .loading { position: fixed; inset: 0; display: grid; place-items: center; background: var(--bg); z-index: 99; font: italic 20px Georgia, serif; color: var(--ink-soft); }
 
 @media (max-width: 900px) {
+  .frame { padding: 4px; }
+  .evalbar { width: 14px; }
+  .evalbar span { font-size: 8px; }
   .page { flex-direction: column; align-items: center; padding: 8px 6px 20px; gap: 12px; }
   .side { width: min(100%, calc(var(--sq) * 8 + 20px)); }
   .moves { max-height: 180px; }
@@ -150,7 +175,7 @@ button { font: inherit; color: inherit; }
       <div class="name"><div class="face" id="topFace"></div><div><b id="topName">Ombrix</b><small id="topSub">Level 5</small><div class="taken" id="topTaken"></div></div></div>
       <div class="clock" id="topClock">5:00</div>
     </div>
-    <div class="frame"><div class="board" id="board"></div></div>
+    <div class="boardrow"><div class="evalbar" id="evalbar"><div class="fill"></div><span id="evaltext"></span></div><div class="frame"><div class="board" id="board"></div></div></div>
     <div class="who" id="botBar">
       <div class="name"><div class="face" id="botFace"></div><div><b id="botName">You</b><small id="botSub">Playing white</small><div class="taken" id="botTaken"></div></div></div>
       <div class="clock" id="botClock">5:00</div>
@@ -168,11 +193,18 @@ button { font: inherit; color: inherit; }
     </div>
     <div class="sec">
       <h3>Time</h3>
-      <div class="pick" id="times"></div>
+      <div id="times"></div>
+      <div class="custom" id="customTime"><label>Minutes <input type="number" id="cMin" min="0.25" max="300" step="0.25"></label><label>Increment <input type="number" id="cInc" min="0" max="180" step="1"> sec</label></div>
     </div>
     <div class="sec">
       <h3>Play as</h3>
       <div class="pick" id="colors"></div>
+    </div>
+    <div class="sec">
+      <h3>Board colors</h3>
+      <div class="pick swatches" id="themes"></div>
+      <div class="hint" id="themeHint"></div>
+      <div class="custom" id="customColors"><label>Light <input type="color" id="cLight"></label><label>Dark <input type="color" id="cDark"></label></div>
     </div>
     <div class="sec"><button class="btn go" id="newGame" style="width:100%">New game</button></div>
     <div class="moves" id="moves"></div>
@@ -185,6 +217,7 @@ button { font: inherit; color: inherit; }
     <div class="sec" style="border-bottom:0;border-top:1px solid var(--line)">
       <div class="bar">
         <button class="btn" id="undo">Take back</button>
+        <button class="btn" id="hints" title="Shortcut: H">Hints off</button>
         <button class="btn" id="flip">Flip</button>
         <button class="btn" id="draw">Offer draw</button>
         <button class="btn" id="resign">Resign</button>
@@ -193,7 +226,7 @@ button { font: inherit; color: inherit; }
     <div class="status" id="status"></div>
     <div class="foot">
       <label><input type="checkbox" id="sound" checked> Sound</label>
-      <label><input type="checkbox" id="showEval"> Show what Ombrix thinks</label>
+      <span>Right-click or Esc clears premoves</span>
       <button class="btn" id="pgn" style="padding:4px 8px;font-size:12px;box-shadow:none">Copy PGN</button>
     </div>
   </aside>
@@ -290,6 +323,96 @@ function engineCall(fnName, req, ...a) {
   const n = ex[fnName](r.length, ...a);
   return dec.decode(new Uint8Array(ex.memory.buffer, p, n).slice());
 }
+// ---------------------------------------------------------------- hints
+let hintWorker = null, hintReady = false, hint = null, hintAsked = null, hintToken = 0;
+function startHintWorker() {
+  if (hintWorker) hintWorker.terminate();
+  hintReady = false;
+  hintWorker = new Worker(URL.createObjectURL(new Blob([WORKER_SRC], { type: "text/javascript" })));
+  hintWorker.onmessage = e => {
+    const m = e.data;
+    if (m.type === "ready") { hintReady = true; updateHint(); return; }
+    if (m.type !== "move" || m.token !== hintToken) return;
+    const parts = m.out.split(" "), u = parts[1], score = +parts[3];
+    const ply = hintAsked.ply, inf = ply === S.moves.length ? info : readInfo(ply);
+    const stm = turnOf(S.fens[ply]);
+    hint = { key: hintAsked.key, uci: u, san: (inf.moves.get(u) || u), white: stm === "w" ? score : -score };
+    hintAsked = null;
+    draw();
+  };
+  hintWorker.postMessage({ type: "init", module: wasmModule });
+}
+function hintWanted() {
+  if (!S.hints || S.result && view === null) return false;
+  if (view !== null) return true;
+  return myTurn() && info && info.status === "play";
+}
+function updateHint() {
+  if (!hintWanted() || !hintWorker || !hintReady) return;
+  const ply = shownPly(), key = posString(ply);
+  if (hint && hint.key === key) return;
+  if (hintAsked && hintAsked.key === key) return;
+  const inf = ply === S.moves.length ? info : readInfo(ply);
+  if (!inf || inf.status !== "play") return;
+  hintAsked = { key, ply };
+  hintWorker.postMessage({ type: "think", token: ++hintToken, req: key, level: 10, ms: 1200, seed: 1 });
+}
+function toggleHints() {
+  S.hints = !S.hints; save();
+  if (!S.hints) { hint = null; hintAsked = null; }
+  fit(); draw();
+}
+function evalWords(w) {
+  if (Math.abs(w) > 30000 - 600) return w > 0 ? "White has a forced mate." : "Black has a forced mate.";
+  const p = (w / 100).toFixed(1);
+  if (Math.abs(w) < 30) return `About level (${w >= 0 ? "+" : ""}${p}).`;
+  return `${w > 0 ? "White" : "Black"} is better by ${Math.abs(w / 100).toFixed(1)}.`;
+}
+function currentWhiteScore() {
+  const key = posString(shownPly());
+  if (hint && hint.key === key) return hint.white;
+  if (view === null && S.lastScore !== null && S.moves.length) return (S.human === "w" ? -1 : 1) * S.lastScore;
+  return null;
+}
+function drawEvalBar() {
+  const bar = document.getElementById("evalbar");
+  bar.classList.toggle("on", S.hints);
+  bar.classList.toggle("flip", flipped);
+  if (!S.hints) return;
+  const w = currentWhiteScore();
+  let pct = 50, label = "0.0";
+  if (w !== null) {
+    if (Math.abs(w) > 30000 - 600) { pct = w > 0 ? 100 : 0; label = "M"; }
+    else { pct = 50 + 50 * (2 / (1 + Math.exp(-w / 300)) - 1); label = Math.abs(w / 100).toFixed(1); }
+  }
+  pct = Math.max(3, Math.min(97, pct));
+  bar.querySelector(".fill").style.height = pct + "%";
+  const t = document.getElementById("evaltext");
+  const whiteAhead = w === null || w >= 0;
+  t.textContent = label;
+  t.style.color = whiteAhead ? "#2a221c" : "#efe5d2";
+  const atBottom = whiteAhead !== flipped;
+  t.style.top = atBottom ? "auto" : "5px"; t.style.bottom = atBottom ? "5px" : "auto";
+}
+function hintArrowSvg(ply) {
+  if (!S.hints || !hint || hint.key !== posString(ply)) return "";
+  if (view === null && !myTurn()) return "";
+  const c = i => { const p = sqPos(i); return [p.x + 0.5, p.y + 0.5]; };
+  const f = sqIdx(hint.uci.slice(0, 2)), t = sqIdx(hint.uci.slice(2, 4));
+  const [x1, y1] = c(f), [x2, y2] = c(t);
+  let pts = [[x1, y1], [x2, y2]];
+  const dx = Math.abs(x2 - x1), dy = Math.abs(y2 - y1);
+  if ((dx === 1 && dy === 2) || (dx === 2 && dy === 1)) pts = dy > dx ? [[x1, y1], [x1, y2], [x2, y2]] : [[x1, y1], [x2, y1], [x2, y2]];
+  const [px, py] = pts[pts.length - 2], len = Math.hypot(x2 - px, y2 - py), ux = (x2 - px) / len, uy = (y2 - py) / len;
+  const head = 0.42, ex = x2 - ux * head, ey = y2 - uy * head;
+  const line = pts.slice(0, -1).map(p => p.join(",")).join(" ") + ` ${ex},${ey}`;
+  const nx = -uy, ny = ux, hw = 0.26;
+  const tri = `${x2 - ux * 0.08},${y2 - uy * 0.08} ${ex + nx * hw},${ey + ny * hw} ${ex - nx * hw},${ey - ny * hw}`;
+  return `<svg class="arrows" viewBox="0 0 8 8"><g fill="rgba(222, 120, 30, 0.82)" stroke="rgba(222, 120, 30, 0.82)">` +
+    `<polyline points="${line}" fill="none" stroke-width="0.17" stroke-linejoin="round" stroke-linecap="round"/>` +
+    `<polygon points="${tri}" stroke-width="0.04" stroke-linejoin="round"/></g></svg>`;
+}
+
 function startWorker() {
   if (worker) worker.terminate();
   worker = new Worker(URL.createObjectURL(new Blob([WORKER_SRC], { type: "text/javascript" })));
@@ -302,6 +425,7 @@ async function bootEngine() {
   const inst = await WebAssembly.instantiate(wasmModule, { env: { js_now: () => performance.now() } });
   mainEngine = inst.exports;
   startWorker();
+  startHintWorker();
 }
 
 // ---------------------------------------------------------------- state
@@ -310,16 +434,31 @@ const LEVELS = [
   "Club player", "Strong club player", "Sharp and patient", "Expert",
   "Very strong, thinks fast", "Full strength"
 ];
-const TIMES = [
-  { key: "1+0", base: 60, inc: 0, label: "1 min" },
-  { key: "3+2", base: 180, inc: 2, label: "3 | 2" },
-  { key: "5+0", base: 300, inc: 0, label: "5 min" },
-  { key: "10+0", base: 600, inc: 0, label: "10 min" },
-  { key: "15+10", base: 900, inc: 10, label: "15 | 10" },
-  { key: "none", base: 0, inc: 0, label: "No clock" }
+const TIME_GROUPS = [
+  ["Bullet", ["1+0", "1+1", "2+1"]],
+  ["Blitz", ["3+0", "3+2", "5+0", "5+3"]],
+  ["Rapid", ["10+0", "10+5", "15+10", "30+0"]],
+  ["Classical", ["60+0", "90+30"]],
+  ["Other", ["none", "custom"]]
+];
+function tcLabel(k) {
+  if (k === "none") return "No clock";
+  if (k === "custom") return "Custom";
+  const [m, sec] = k.split("+");
+  return sec === "0" ? `${m} min` : `${m} | ${sec}`;
+}
+const THEMES = [
+  { key: "green", name: "Green and cream", light: "#ebecd0", dark: "#739552", last: "rgba(255, 255, 51, 0.5)", sel: "rgba(255, 255, 51, 0.55)", frame: "#2f3a24" },
+  { key: "walnut", name: "Walnut", light: "#ecdcbb", dark: "#a9774f", last: "rgba(232, 190, 74, 0.55)", sel: "rgba(214, 150, 50, 0.7)", frame: "#3b2a1d" },
+  { key: "sand", name: "Sand", light: "#f2e6cc", dark: "#c8a46e", last: "rgba(240, 200, 60, 0.5)", sel: "rgba(230, 170, 40, 0.6)", frame: "#4a3820" },
+  { key: "coral", name: "Coral", light: "#f3e6da", dark: "#c76f5c", last: "rgba(255, 214, 80, 0.55)", sel: "rgba(255, 196, 60, 0.6)", frame: "#4a2a22" },
+  { key: "moss", name: "Moss", light: "#e6e3c6", dark: "#8b8a4f", last: "rgba(240, 220, 70, 0.5)", sel: "rgba(230, 200, 50, 0.6)", frame: "#3a3820" },
+  { key: "cherry", name: "Cherry", light: "#f2ded0", dark: "#9c4f47", last: "rgba(250, 200, 80, 0.55)", sel: "rgba(240, 180, 60, 0.6)", frame: "#3d1e1a" },
+  { key: "stone", name: "Warm stone", light: "#dcd6cb", dark: "#857c70", last: "rgba(240, 210, 90, 0.55)", sel: "rgba(230, 190, 70, 0.6)", frame: "#2e2a25" },
+  { key: "custom", name: "Your own colors", frame: "#2e2a25" }
 ];
 let S = {
-  level: 5, time: "10+0", pick: "w",
+  level: 5, time: "10+0", pick: "w", custom: { m: 7, s: 3 }, theme: "green", colors: { light: "#ebecd0", dark: "#739552" }, hints: false,
   human: "w", moves: [], sans: [], fens: [START], clocks: { w: 0, b: 0 },
   result: null, lastScore: null, started: false
 };
@@ -330,7 +469,21 @@ function save() { try { localStorage.setItem("ombrix-game", JSON.stringify(S)); 
 function load() {
   try { const s = JSON.parse(localStorage.getItem("ombrix-game")); if (s && s.fens) S = Object.assign(S, s); } catch (e) {}
 }
-function tc() { return TIMES.find(t => t.key === S.time) || TIMES[3]; }
+function tc() {
+  if (S.time === "none") return { base: 0, inc: 0 };
+  if (S.time === "custom") return { base: Math.round(S.custom.m * 60), inc: S.custom.s };
+  const [m, sec] = S.time.split("+").map(Number);
+  if (!(m > 0)) return { base: 600, inc: 0 };
+  return { base: m * 60, inc: sec || 0 };
+}
+function applyTheme() {
+  const t = THEMES.find(x => x.key === S.theme) || THEMES[0];
+  const r = document.documentElement.style;
+  const light = t.key === "custom" ? S.colors.light : t.light, dark = t.key === "custom" ? S.colors.dark : t.dark;
+  r.setProperty("--light-sq", light); r.setProperty("--dark-sq", dark);
+  r.setProperty("--last", t.last || "rgba(255, 230, 60, 0.5)"); r.setProperty("--sel", t.sel || "rgba(255, 210, 50, 0.6)");
+  r.setProperty("--frame", t.frame);
+}
 function posString(n) { return "startpos" + (n ? " moves " + S.moves.slice(0, n).join(" ") : ""); }
 function readInfo(n) {
   const txt = engineCall("ombrix_info", posString(n));
@@ -397,9 +550,14 @@ function sqSize() { return boardEl.clientWidth / 8; }
 function xy(i) { const p = sqPos(i), s = sqSize(); return `translate(${p.x * s}px, ${p.y * s}px)`; }
 
 function fit() {
-  const wide = window.innerWidth > 900;
-  const avail = wide ? Math.min(window.innerHeight - 140, window.innerWidth - 420) : Math.min(window.innerWidth - 32, window.innerHeight - 150);
-  const sq = Math.max(34, Math.floor(Math.min(avail, 720) / 8));
+  const vv = window.visualViewport;
+  const W = vv ? vv.width : window.innerWidth, H = vv ? vv.height : window.innerHeight;
+  const wide = W > 900;
+  const bar = S.hints ? (wide ? 30 : 20) : 0;
+  let avail;
+  if (wide) avail = Math.min(H - 150, W - 400 - bar);
+  else avail = Math.min(W - 20 - bar, Math.max(H - 130, 260));
+  const sq = Math.max(30, Math.floor(avail / 8));
   document.documentElement.style.setProperty("--sq", sq + "px");
 }
 
@@ -408,7 +566,7 @@ function shownPly() { return view === null ? S.moves.length : view; }
 function draw(anim) {
   const ply = shownPly();
   const fen = S.fens[ply];
-  const b = boardOf(fen);
+  const b = view === null ? liveBoard() : boardOf(fen);
   const curInfo = ply === S.moves.length ? info : readInfo(ply);
   let h = "";
   for (let i = 0; i < 64; i++) {
@@ -421,17 +579,22 @@ function draw(anim) {
   const last = ply > 0 ? S.moves[ply - 1] : null;
   if (last) { h += `<div class="mark last" style="transform:${xy(sqIdx(last.slice(0, 2)))}"></div><div class="mark last" style="transform:${xy(sqIdx(last.slice(2, 4)))}"></div>`; }
   if (curInfo && curInfo.check && curInfo.king) h += `<div class="mark check" style="transform:${xy(sqIdx(curInfo.king))}"></div>`;
+  if (view === null) for (const u of premoves) {
+    h += `<div class="mark pre" style="transform:${xy(sqIdx(u.slice(0, 2)))}"></div><div class="mark pre to" style="transform:${xy(sqIdx(u.slice(2, 4)))}"></div>`;
+  }
   if (selected !== null && view === null) {
     h += `<div class="mark sel" style="transform:${xy(selected)}"></div>`;
-    for (const t of targets(selected)) h += `<div class="mark ${b[t] || isEp(selected, t, b) ? "ring" : "dot"}" style="transform:${xy(t)}"></div>`;
+    const list = myTurn() && !premoves.length ? targets(selected) : premoveTargets(selected, b);
+    for (const t of list) h += `<div class="mark ${b[t] || isEp(selected, t, b) ? "ring" : "dot"}" style="transform:${xy(t)}"></div>`;
   }
   h += `<div class="mark hover" id="hoverMark" style="display:none"></div>`;
   for (let i = 0; i < 64; i++) {
     if (!b[i]) continue;
     h += `<div class="pc" data-sq="${i}" style="transform:${xy(i)}">${pieceSvg(b[i].c, b[i].t)}</div>`;
   }
+  h += hintArrowSvg(ply);
   boardEl.innerHTML = h;
-  boardEl.classList.toggle("locked", !canMove());
+  boardEl.classList.toggle("locked", !canInteract());
   if (anim && last) {
     const moves = [[last.slice(0, 2), last.slice(2, 4)]];
     const castle = { e1g1: ["h1", "f1"], e1c1: ["a1", "d1"], e8g8: ["h8", "f8"], e8c8: ["a8", "d8"] }[last];
@@ -449,6 +612,7 @@ function draw(anim) {
   }
   if (promoPending) drawPromo();
   drawSide();
+  updateHint();
 }
 
 function isEp(from, to, b) { const p = b[from]; return p && p.t === "p" && from % 8 !== to % 8 && !b[to]; }
@@ -457,6 +621,49 @@ function targets(from) {
   const s = sqName(from), out = new Set();
   for (const u of info.moves.keys()) if (u.startsWith(s)) out.add(sqIdx(u.slice(2, 4)));
   return [...out];
+}
+let premoves = [];
+function myTurn() { return !thinking && info && turnOf(S.fens[S.moves.length]) === S.human; }
+function canInteract() { return view === null && !S.result && info && info.status === "play"; }
+function liveBoard() {
+  const b = boardOf(S.fens[S.moves.length]);
+  for (const u of premoves) applyVirtual(b, u);
+  return b;
+}
+function applyVirtual(b, u) {
+  const f = sqIdx(u.slice(0, 2)), t = sqIdx(u.slice(2, 4)), p = b[f];
+  if (!p) return;
+  if (p.t === "k" && Math.abs(f - t) === 2) { const rf = t > f ? f + 3 : f - 4, rt = t > f ? f + 1 : f - 1; b[rt] = b[rf]; b[rf] = null; }
+  b[t] = u.length > 4 ? { c: p.c, t: u[4] } : p; b[f] = null;
+}
+// Squares a piece could reach on an empty board. Premoves are checked
+// for real only when it is your turn.
+function premoveTargets(from, b) {
+  const p = b[from]; if (!p) return [];
+  const fx = from % 8, fy = Math.floor(from / 8), out = [];
+  const add = (x, y) => { if (x >= 0 && x < 8 && y >= 0 && y < 8 && (x !== fx || y !== fy)) out.push(y * 8 + x); };
+  const ray = (dx, dy) => { for (let k = 1; k < 8; k++) add(fx + dx * k, fy + dy * k); };
+  if (p.t === "p") {
+    const d = p.c === "w" ? 1 : -1;
+    add(fx, fy + d); add(fx - 1, fy + d); add(fx + 1, fy + d);
+    if (fy === (p.c === "w" ? 1 : 6)) add(fx, fy + 2 * d);
+  } else if (p.t === "n") {
+    for (const [dx, dy] of [[1, 2], [2, 1], [2, -1], [1, -2], [-1, -2], [-2, -1], [-2, 1], [-1, 2]]) add(fx + dx, fy + dy);
+  } else if (p.t === "k") {
+    for (let dx = -1; dx <= 1; dx++) for (let dy = -1; dy <= 1; dy++) add(fx + dx, fy + dy);
+    if (fx === 4 && fy === (p.c === "w" ? 0 : 7)) { add(6, fy); add(2, fy); }
+  } else {
+    if (p.t !== "b") { ray(1, 0); ray(-1, 0); ray(0, 1); ray(0, -1); }
+    if (p.t !== "r") { ray(1, 1); ray(1, -1); ray(-1, 1); ray(-1, -1); }
+  }
+  return out;
+}
+function clearPremoves() { if (premoves.length || selected !== null) { premoves = []; selected = null; draw(); } }
+function runPremove() {
+  if (!premoves.length || S.result || !myTurn()) return;
+  const u = premoves.shift();
+  if (!info.moves.has(u)) { premoves = []; draw(); return; }
+  humanMove(u);
 }
 function canMove() {
   return view === null && !S.result && !thinking && info && turnOf(S.fens[S.moves.length]) === S.human && info.status === "play";
@@ -537,13 +744,22 @@ function drawSide() {
   else if (thinking) msg = "Ombrix is thinking...";
   else if (!S.moves.length) msg = S.human === "w" ? "Your move. You play white." : "Ombrix opens the game.";
   else msg = "Your move.";
-  if (document.getElementById("showEval").checked && S.lastScore !== null && view === null) {
-    const s = S.lastScore, white = (S.human === "w" ? -1 : 1) * s;
-    const txt = Math.abs(s) > 30000 - 600 ? (s > 0 ? "Ombrix sees a forced mate for itself" : "Ombrix sees a forced mate against it")
-      : `Ombrix rates the position ${white >= 0 ? "+" : ""}${(white / 100).toFixed(1)} for white`;
-    msg += `<br><span style="color:var(--ink-faint)">${txt}.</span>`;
+  if (premoves.length && view === null && !S.result) msg += `<br><span style="color:var(--ink-faint)">${premoves.length} premove${premoves.length > 1 ? "s" : ""} waiting. Right-click, Esc or tap an empty square to clear.</span>`;
+  if (S.hints) {
+    const key = posString(shownPly());
+    if (hint && hint.key === key) {
+      msg += `<br><span class="hintline">Best move here: <b style="color:var(--ochre)">${hint.san}</b>. ${evalWords(hint.white)}</span>`;
+    } else if (hintWanted()) msg += `<br><span class="hintline">Looking for the best move...</span>`;
   }
   st.innerHTML = msg;
+  drawEvalBar();
+  const hb = document.getElementById("hints");
+  hb.textContent = S.hints ? "Hints on" : "Hints off"; hb.classList.toggle("hint-on", S.hints);
+  document.querySelectorAll("#themes button").forEach(b => b.classList.toggle("on", b.dataset.v === S.theme));
+  const th = THEMES.find(x => x.key === S.theme) || THEMES[0];
+  document.getElementById("themeHint").textContent = th.name;
+  document.getElementById("customColors").classList.toggle("on", S.theme === "custom");
+  document.getElementById("customTime").classList.toggle("on", S.time === "custom");
   document.getElementById("undo").disabled = S.moves.length === 0 || (S.moves.length === 1 && S.human === "b");
   document.getElementById("draw").disabled = !!S.result || S.moves.length < 2;
   document.getElementById("resign").disabled = !!S.result || S.moves.length < 1;
@@ -583,6 +799,13 @@ function squareAt(e) {
 }
 function tryMove(from, to) {
   const u = sqName(from) + sqName(to);
+  if (!myTurn() || premoves.length) {
+    const b = liveBoard(), p = b[from];
+    if (!p || p.c !== S.human || !premoveTargets(from, b).includes(to)) return false;
+    const last = Math.floor(to / 8) === (S.human === "w" ? 7 : 0);
+    premoves.push(p.t === "p" && last ? u + "q" : u);
+    selected = null; draw(); return true;
+  }
   if (info.moves.has(u + "q")) {
     promoPending = { from, to, color: S.human };
     selected = null; draw(); return true;
@@ -590,17 +813,19 @@ function tryMove(from, to) {
   if (info.moves.has(u)) { selected = null; humanMove(u); return true; }
   return false;
 }
+boardEl.addEventListener("contextmenu", e => e.preventDefault());
 boardEl.addEventListener("pointerdown", e => {
+  if (e.button === 2) { if (drag) { drag.el.classList.remove("drag"); drag = null; } clearPremoves(); return; }
   if (promoPending) { promoPending = null; draw(); return; }
-  if (!canMove()) return;
+  if (!canInteract()) return;
   const sq = squareAt(e); if (sq === null) return;
-  const b = boardOf(S.fens[S.moves.length]);
+  const b = liveBoard();
   const own = b[sq] && b[sq].c === S.human;
   if (selected !== null && !own) {
     if (!tryMove(selected, sq)) { selected = null; draw(); }
     return;
   }
-  if (!own) { if (selected !== null) { selected = null; draw(); } return; }
+  if (!own) { if (selected !== null || premoves.length) { selected = null; premoves = []; draw(); } return; }
   const wasSelected = selected === sq;
   selected = sq; draw();
   const el = boardEl.querySelector(`.pc[data-sq="${sq}"]`);
@@ -689,13 +914,14 @@ function onWorker(e) {
     pushMove(u);
     view = null;
     draw(true);
+    if (premoves.length) setTimeout(runPremove, 90);
   }, pause);
 }
 function stopThinking() {
   if (thinking) { thinking = false; thinkToken++; startWorker(); }
 }
 function finish(title, why) {
-  S.result = { title, why };
+  S.result = { title, why }; premoves = [];
   selected = null; promoPending = null;
   stopThinking();
   knock("end");
@@ -733,7 +959,7 @@ function newGame(rematch) {
   S.moves = []; S.sans = []; S.fens = [START]; S.result = null; S.lastScore = null; S.started = false;
   const t = tc(); S.clocks = { w: t.base * 1000, b: t.base * 1000 };
   flipped = S.human === "b";
-  view = null; selected = null; promoPending = null;
+  view = null; selected = null; promoPending = null; premoves = []; hint = null;
   info = readInfo(0);
   save(); draw();
   engineTurn();
@@ -767,8 +993,24 @@ function setupPicks() {
   lv.innerHTML = LEVELS.map((_, i) => `<button data-v="${i + 1}">${i + 1}</button>`).join("");
   lv.onclick = e => { const b = e.target.closest("button"); if (!b) return; S.level = +b.dataset.v; save(); drawSide(); };
   const tm = document.getElementById("times");
-  tm.innerHTML = TIMES.map(t => `<button data-v="${t.key}">${t.label}</button>`).join("");
+  tm.innerHTML = TIME_GROUPS.map(([g, ks]) => `<div class="tg"><span>${g}</span><div class="pick">${ks.map(k => `<button data-v="${k}">${tcLabel(k)}</button>`).join("")}</div></div>`).join("");
   tm.onclick = e => { const b = e.target.closest("button"); if (!b) return; S.time = b.dataset.v; save(); drawSide(); setStatusNote("The new time starts with the next game."); };
+  const cMin = document.getElementById("cMin"), cInc = document.getElementById("cInc");
+  cMin.value = S.custom.m; cInc.value = S.custom.s;
+  const setCustom = () => {
+    const m = Math.min(300, Math.max(0.25, parseFloat(cMin.value) || 7)), sec = Math.min(180, Math.max(0, parseInt(cInc.value) || 0));
+    S.custom = { m, s: sec }; save(); setStatusNote(`Custom time set to ${m} min + ${sec} sec. It starts with the next game.`);
+  };
+  cMin.onchange = setCustom; cInc.onchange = setCustom;
+  const th = document.getElementById("themes");
+  th.innerHTML = THEMES.map(t => t.key === "custom" ? `<button data-v="custom" class="cust" title="${t.name}">+</button>`
+    : `<button data-v="${t.key}" title="${t.name}"><i style="background:${t.light}"></i><i style="background:${t.dark}"></i><i style="background:${t.dark}"></i><i style="background:${t.light}"></i></button>`).join("");
+  th.onclick = e => { const b = e.target.closest("button"); if (!b) return; S.theme = b.dataset.v; save(); applyTheme(); drawSide(); };
+  const cL = document.getElementById("cLight"), cD = document.getElementById("cDark");
+  cL.value = S.colors.light; cD.value = S.colors.dark;
+  cL.oninput = () => { S.colors.light = cL.value; save(); applyTheme(); };
+  cD.oninput = () => { S.colors.dark = cD.value; save(); applyTheme(); };
+  document.getElementById("hints").onclick = toggleHints;
   const cl = document.getElementById("colors");
   cl.innerHTML = [["w", "White"], ["b", "Black"], ["r", "Random"]].map(([v, l]) => `<button data-v="${v}">${l}</button>`).join("");
   cl.onclick = e => { const b = e.target.closest("button"); if (!b) return; S.pick = b.dataset.v; save(); drawSide(); setStatusNote("Your color changes with the next game."); };
@@ -781,7 +1023,7 @@ function setupPicks() {
     if (S.human === "b" && n < 1) n = 1;
     n = Math.max(0, n);
     S.moves.length = n; S.sans.length = n; S.fens.length = n + 1;
-    S.result = null; view = null; selected = null; promoPending = null;
+    S.result = null; view = null; selected = null; promoPending = null; premoves = [];
     info = readInfo(n);
     const cover = boardEl.querySelector(".cover"); if (cover) cover.remove();
     save(); draw();
@@ -809,10 +1051,12 @@ function setupPicks() {
   document.getElementById("navNext").onclick = () => nav(1);
   document.getElementById("navLast").onclick = () => nav("last");
   document.addEventListener("keydown", e => {
+    if (e.target.tagName === "INPUT") return;
+    if (e.key === "Escape") { clearPremoves(); return; }
+    if (e.key === "h" || e.key === "H") { toggleHints(); return; }
     if (e.key === "ArrowLeft") nav(-1); else if (e.key === "ArrowRight") nav(1);
     else if (e.key === "ArrowUp") nav("first"); else if (e.key === "ArrowDown") nav("last");
   });
-  document.getElementById("showEval").onchange = () => drawSide();
   document.getElementById("pgn").onclick = () => {
     const d = new Date(), date = `${d.getFullYear()}.${String(d.getMonth() + 1).padStart(2, "0")}.${String(d.getDate()).padStart(2, "0")}`;
     const res = !S.result ? "*" : S.result.title === "Draw" ? "1/2-1/2" : (S.result.title === "You won") === (S.human === "w") ? "1-0" : "0-1";
@@ -822,7 +1066,10 @@ function setupPicks() {
     const pgn = `[Event "Casual game"]\n[Date "${date}"]\n[White "${names[0]}"]\n[Black "${names[1]}"]\n[Result "${res}"]\n\n${body}${res}\n`;
     navigator.clipboard.writeText(pgn).then(() => setStatusNote("The game is copied as PGN."), () => setStatusNote("Copying did not work in this browser."));
   };
-  window.addEventListener("resize", () => { fit(); draw(); });
+  const refit = () => { fit(); draw(); };
+  window.addEventListener("resize", refit);
+  window.addEventListener("orientationchange", () => setTimeout(refit, 200));
+  if (window.visualViewport) window.visualViewport.addEventListener("resize", refit);
 }
 let noteTimer = null;
 function setStatusNote(t) {
@@ -833,9 +1080,13 @@ function setStatusNote(t) {
 }
 
 (async () => {
+  load();
+  if (!S.custom) S.custom = { m: 7, s: 3 };
+  if (!S.colors) S.colors = { light: "#ebecd0", dark: "#739552" };
+  if (!S.theme) S.theme = "green";
+  applyTheme();
   fit();
   setupPicks();
-  load();
   try { await bootEngine(); }
   catch (e) { document.getElementById("loading").textContent = "This browser could not start the engine."; return; }
   if (S.fens.length !== S.moves.length + 1) { S.moves = []; S.sans = []; S.fens = [START]; }

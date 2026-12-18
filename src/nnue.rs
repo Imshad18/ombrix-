@@ -130,21 +130,46 @@ pub fn out_bucket(pos: &Position) -> usize {
     ((n - 2) / 4).min(OUT_BUCKETS - 1)
 }
 
+#[cfg(all(target_arch = "x86_64", target_feature = "avx2"))]
+#[inline(always)]
+fn screlu_dot(acc: &[i16; HIDDEN], w: &[i16]) -> i32 {
+    use std::arch::x86_64::*;
+    unsafe {
+        let zero = _mm256_setzero_si256();
+        let qa = _mm256_set1_epi16(QA as i16);
+        let mut sum = _mm256_setzero_si256();
+        let mut i = 0;
+        while i < HIDDEN {
+            let v = _mm256_loadu_si256(acc.as_ptr().add(i) as *const __m256i);
+            let v = _mm256_min_epi16(_mm256_max_epi16(v, zero), qa);
+            let ww = _mm256_loadu_si256(w.as_ptr().add(i) as *const __m256i);
+            sum = _mm256_add_epi32(sum, _mm256_madd_epi16(_mm256_mullo_epi16(v, ww), v));
+            i += 16;
+        }
+        let hi = _mm256_extracti128_si256(sum, 1);
+        let s = _mm_add_epi32(_mm256_castsi256_si128(sum), hi);
+        let s = _mm_add_epi32(s, _mm_shuffle_epi32(s, 0b01_00_11_10));
+        let s = _mm_add_epi32(s, _mm_shuffle_epi32(s, 0b10_11_00_01));
+        _mm_cvtsi128_si32(s)
+    }
+}
+
+#[cfg(not(all(target_arch = "x86_64", target_feature = "avx2")))]
+#[inline(always)]
+fn screlu_dot(acc: &[i16; HIDDEN], w: &[i16]) -> i32 {
+    let mut sum = 0i32;
+    for i in 0..HIDDEN {
+        let x = (acc[i] as i32).clamp(0, QA);
+        sum += x * ((x * w[i] as i32) as i16 as i32);
+    }
+    sum
+}
+
 #[inline]
 pub fn evaluate(net: &Network, acc: &Acc, pos: &Position) -> i32 {
     let b = out_bucket(pos);
     let w = &net.ow[b];
-    let us = &acc.v[pos.stm];
-    let them = &acc.v[pos.stm ^ 1];
-    let mut sum: i32 = 0;
-    for i in 0..HIDDEN {
-        let x = (us[i] as i32).clamp(0, QA);
-        sum += x * (x * w[i] as i32);
-    }
-    for i in 0..HIDDEN {
-        let x = (them[i] as i32).clamp(0, QA);
-        sum += x * (x * w[HIDDEN + i] as i32);
-    }
+    let sum = screlu_dot(&acc.v[pos.stm], &w[..HIDDEN]) + screlu_dot(&acc.v[pos.stm ^ 1], &w[HIDDEN..]);
     let out = sum / QA + net.ob[b] as i32;
     out * SCALE / (QA * QB)
 }

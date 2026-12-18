@@ -142,6 +142,12 @@ impl Thread {
                         self.acc_ok[j] = true;
                     }
                 }
+                #[cfg(debug_assertions)]
+                {
+                    let mut chk = Acc { v: [[0; nnue::HIDDEN]; 2] };
+                    nnue::refresh(net, pos, &mut chk);
+                    assert!(chk.v[0] == self.acc[ply].v[0] && chk.v[1] == self.acc[ply].v[1], "accumulator mismatch");
+                }
                 nnue::evaluate(net, &self.acc[ply], pos)
             }
             None => crate::eval::pesto(pos),

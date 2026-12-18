@@ -9,6 +9,24 @@ fn main() {
         uci::bench(d);
         return;
     }
+    if args.len() > 1 && args[1] == "evalbench" {
+        let pos = position::Position::from_fen(uci::BENCH_FENS[3]).unwrap();
+        let net = nnue::net().expect("no net");
+        let mut acc = nnue::Acc { v: [[0; nnue::HIDDEN]; 2] };
+        nnue::refresh(net, &pos, &mut acc);
+        let ml = movegen::legal_moves(&pos);
+        let d = nnue::Delta::from_move(&pos, ml.moves[0]);
+        let mut acc2 = acc;
+        let t = std::time::Instant::now();
+        let mut s = 0i64;
+        for _ in 0..2_000_000 { s += nnue::evaluate(net, std::hint::black_box(&acc), &pos) as i64; }
+        let e = t.elapsed().as_secs_f64();
+        let t = std::time::Instant::now();
+        for _ in 0..2_000_000 { nnue::apply(net, std::hint::black_box(&acc), &mut acc2, &d); std::hint::black_box(&acc2); }
+        let u = t.elapsed().as_secs_f64();
+        println!("eval {:.1} ns, update {:.1} ns ({})", e * 500.0, u * 500.0, s);
+        return;
+    }
     if args.len() > 1 && args[1] == "genfens" {
         datagen::genfens(args[2].parse().unwrap(), args[3].parse().unwrap(), &args[4]);
         return;

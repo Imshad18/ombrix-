@@ -8,7 +8,7 @@ use std::sync::atomic::{AtomicBool, AtomicU64, Ordering::Relaxed};
 use std::sync::Arc;
 use std::thread::JoinHandle;
 
-pub const NAME: &str = "Zorvane";
+pub const NAME: &str = "Ombrix";
 pub const VERSION: &str = env!("CARGO_PKG_VERSION");
 
 pub struct Engine {

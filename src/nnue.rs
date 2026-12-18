@@ -24,7 +24,7 @@ pub struct Network {
 
 pub const NET_BYTES: usize = (INPUTS * HIDDEN + HIDDEN + OUT_BUCKETS * 2 * HIDDEN + OUT_BUCKETS) * 2;
 
-static EMBEDDED: &[u8] = include_bytes!("../net/zorvane.nnue");
+static EMBEDDED: &[u8] = include_bytes!("../net/ombrix.nnue");
 static NET: OnceLock<Option<Network>> = OnceLock::new();
 
 pub fn parse(bytes: &[u8]) -> Option<Network> {
@@ -50,7 +50,7 @@ pub fn set_external(path: &str) -> bool {
 #[inline(always)]
 pub fn net() -> Option<&'static Network> {
     NET.get_or_init(|| {
-        if std::env::var("ZORVANE_NO_NNUE").is_ok() { return None; }
+        if std::env::var("OMBRIX_NO_NNUE").is_ok() { return None; }
         if let Some(b) = EXTERNAL.get() { return parse(b); }
         parse(EMBEDDED)
     }).as_ref()

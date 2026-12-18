@@ -1,8 +1,8 @@
-use zorvane::*;
+use ombrix::*;
 fn main() {
     bitboard::init();
     let args: Vec<String> = std::env::args().collect();
-    if args.len() > 2 && args[1] == "--net" { zorvane::nnue::set_external(&args[2]); }
+    if args.len() > 2 && args[1] == "--net" { ombrix::nnue::set_external(&args[2]); }
     let args: Vec<String> = if args.len() > 2 && args[1] == "--net" { [args[0].clone()].into_iter().chain(args[3..].iter().cloned()).collect() } else { args };
     if args.len() > 1 && args[1] == "bench" {
         let d = args.get(2).and_then(|s| s.parse().ok()).unwrap_or(13);

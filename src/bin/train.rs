@@ -1,7 +1,7 @@
-// CPU trainer for the Zorvane network: (768 -> H) x 2 -> 8 output buckets, SCReLU, Adam.
+// CPU trainer for the Ombrix network: (768 -> H) x 2 -> 8 output buckets, SCReLU, Adam.
 // usage: train <out.nnue> <epochs> <wdl> <lr> <data files...>
 use std::io::{Read, Write};
-use zorvane::nnue::{HIDDEN as H, INPUTS, OUT_BUCKETS, QA, QB, SCALE};
+use ombrix::nnue::{HIDDEN as H, INPUTS, OUT_BUCKETS, QA, QB, SCALE};
 
 const BATCH: usize = 16384;
 

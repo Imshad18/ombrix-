@@ -1,15 +1,15 @@
 [package]
-name = "zorvane"
+name = "ombrix"
 version = "1.0.0"
 edition = "2021"
-description = "Zorvane, a UCI chess engine written in Rust"
+description = "Ombrix, a UCI chess engine written in Rust"
 license = "MIT"
 
 [lib]
 path = "src/lib.rs"
 
 [[bin]]
-name = "zorvane"
+name = "ombrix"
 path = "src/main.rs"
 
 [dependencies]

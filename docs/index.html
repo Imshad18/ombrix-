@@ -59,7 +59,13 @@ body.tall .page { flex-direction: column; justify-content: flex-start; padding: 
 .watchbar { display: flex; align-items: center; gap: 6px; padding: 7px 10px; border-bottom: 1px solid var(--line); background: var(--panel-2); font-size: 12.5px; color: var(--ink-soft); }
 .watchbar span { flex: 1; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .watchbar .btn { padding: 4px 8px; font-size: 12px; white-space: nowrap; }
-#watchPick { width: 100%; background: var(--panel-2); color: var(--ink); border: 1px solid var(--line); border-radius: 3px; padding: 6px; font: 13px var(--font); }
+#anText { display: block; width: 100%; box-sizing: border-box; height: 64px; resize: none; background: var(--panel-2); color: var(--ink); border: 1px solid var(--line); border-radius: 3px; padding: 6px 8px; font: 12.5px/1.35 ui-monospace, Menlo, Consolas, monospace; }
+#anText::placeholder { color: var(--ink-faint); font-family: var(--font); }
+.anrow { display: flex; gap: 6px; margin-top: 8px; }
+.anrow .btn { flex: 1; }
+#anPick { display: none; margin-top: 8px; }
+.hint.bad { color: #d0643c; }
+#watchPick, #anPick { width: 100%; background: var(--panel-2); color: var(--ink); border: 1px solid var(--line); border-radius: 3px; padding: 6px; font: 13px var(--font); }
 .who .taken .tray { display: inline-flex; align-items: center; padding: 1px 4px 1px 2px; border-radius: 3px; background: #c4b69c; box-shadow: inset 0 0 0 1px #8f8169; min-width: 0; overflow: hidden; }
 .who .taken svg.s { margin-left: -6px; }
 .who .taken svg { width: 18px; height: 18px; margin-right: -4px; flex: none; }
@@ -311,6 +317,14 @@ body.tall .rvbody .moves.rv .r { display: grid; }
       <div class="custom" id="customColors"><label>Light <input type="color" id="cLight"></label><label>Dark <input type="color" id="cDark"></label></div>
     </div>
     <div class="sec"><button class="btn go" id="newGame" style="width:100%">Start new game</button></div>
+    <div class="sec">
+      <h3>Analyse a game</h3>
+      <textarea id="anText" spellcheck="false" autocomplete="off" placeholder="Paste a PGN (one game or many) or a FEN position"></textarea>
+      <select id="anPick"></select>
+      <div class="anrow"><button class="btn" id="anFile">Upload .pgn file</button><button class="btn go" id="anGo">Analyse</button></div>
+      <input type="file" id="anInput" accept=".pgn,.txt,.fen,text/plain,application/x-chess-pgn" style="display:none">
+      <div class="hint" id="anHint">Ombrix labels every move and shows the better ones.</div>
+    </div>
     <div class="sec" style="border-bottom:0">
       <h3>Watch Ombrix vs Stockfish</h3>
       <select id="watchPick"></select>
@@ -319,7 +333,7 @@ body.tall .rvbody .moves.rv .r { display: grid; }
     </div>
     </div>
     <div class="pane" id="paneReview">
-      <div class="watchbar" id="watchBar" style="display:none"><span id="watchTitle"></span><button class="btn" id="wPlay">&#9654; Play</button><button class="btn" id="wExit">My game</button></div>
+      <div class="watchbar" id="watchBar" style="display:none"><span id="watchTitle"></span><button class="btn" id="wFlip" title="Turn the board around">&#8645;</button><button class="btn" id="wPlay">&#9654; Play</button><button class="btn" id="wExit">My game</button></div>
       <div class="rvcoach" id="rvCoach"></div>
       <div class="rvprog" id="rvProgress"><span></span><b><i></i></b></div>
       <div class="rvgraph" id="rvGraph" title="Click to jump to a move"></div>
@@ -582,6 +596,7 @@ function arrowsSvg(ply) {
   if (h) g += arrowSvg(h.best, "rgba(222, 120, 30, 0.82)");
   const r = reviewing() && review.showBest && ply > 0 ? judge(ply) : null;
   if (r && r.bestUci && r.bestUci !== S.moves[ply - 1]) g += arrowSvg(r.bestUci, "rgba(92, 140, 48, 0.85)");
+  if (reviewing() && review.showBest && !S.moves.length && haveAn(0) && S.an[0].best) g += arrowSvg(S.an[0].best, "rgba(92, 140, 48, 0.85)");
   return g ? `<svg class="arrows" viewBox="0 0 8 8">${g}</svg>` : "";
 }
 
@@ -630,7 +645,7 @@ function judge(ply) {
   const pre = S.an[ply - 1], u = S.moves[ply - 1];
   const mover = turnOf(S.fens[ply - 1]), them = mover === "w" ? "Black" : "White", me = mover === "w" ? "White" : "Black";
   const san = S.sans[ply - 1];
-  const out = { kind: null, mover, san, bestUci: pre.best, bestSan: pre.san, text: "", reply: null };
+  const out = { kind: null, mover, san, bestUci: pre.best, bestSan: pre.san, text: "", reply: null, who: nameOf(mover), me };
   if (BOOK.has(S.moves.slice(0, ply).join(" "))) { out.kind = "book"; out.text = `${san} is a well known opening move.`; out.acc = 100; return out; }
   if (!haveAn(ply)) return null;
   const post = S.an[ply];
@@ -736,13 +751,17 @@ function drawReview() {
   document.getElementById("rvGraph").innerHTML = graphSvg();
   // coach line
   const ply = shownPly(), cb = document.getElementById("rvCoach");
-  if (ply === 0) {
+  if (n === 0) {
+    const a = haveAn(0) ? S.an[0] : null, w = whiteScoreAt(0), side = turnOf(S.fens[0]) === "w" ? "White" : "Black";
+    cb.innerHTML = `<div class="cl"><div class="ci${a ? "" : " wait"}">${a ? badgeSvg("best") : ""}</div><div><b>${a ? (a.best ? `Best move for ${side}: ${a.san}` : S.result.why || "No legal moves here.") : "Checking this position..."}</b>` +
+      (w !== null && a && a.best ? `<p class="ev">${evalWords(w)}</p>` : `<p>${side} to move.</p>`) + `</div></div>`;
+  } else if (ply === 0) {
     const pct = a => a === null ? "..." : a.toFixed(1);
     const you = S.human, eng = you === "w" ? "b" : "w";
     const chips = c => ["brilliant", "great", "inaccuracy", "mistake", "miss", "blunder"].filter(k => stats[c].n[k]).map(k => `<i class="chip">${badgeSvg(k)}${stats[c].n[k]}</i>`).join("");
     cb.innerHTML = `<div class="cl"><div class="ci">${pieceSvg("w", "k")}</div><div><b>${S.result ? S.result.title + ". " + S.result.why : "Game review"}</b>` +
       `<p class="accl">${nameOf(you)} <em>${pct(stats[you].acc)}</em>${chips(you)}</p><p class="accl">${nameOf(eng)} <em>${pct(stats[eng].acc)}</em>${chips(eng)}</p>` +
-      `<p class="ev">Accuracy out of 100. Step through the moves to see what each one did.${S.watch ? " Labels and accuracy come from Ombrix checking each move, so Stockfish is judged by a weaker engine." : ""}</p></div></div>`;
+      `<p class="ev">Accuracy out of 100. Step through the moves to see what each one did.${S.watch && S.watch.note ? " " + S.watch.note : ""}</p></div></div>`;
   } else {
     const j = judge(ply);
     if (!j) cb.innerHTML = `<div class="cl"><div class="ci wait"></div><div><b>${S.sans[ply - 1]}</b><p>Checking this move...</p></div></div>`;
@@ -774,7 +793,7 @@ function drawReview() {
       };
       h += `<div class="r"><span class="n">${i / 2 + 1}.</span>${cell(i + 1)}${cell(i + 2)}</div>`;
     }
-    body.innerHTML = `<div class="moves rv">${h}</div>`;
+    body.innerHTML = S.sans.length ? `<div class="moves rv">${h}</div>` : `<div class="moves rv"><div class="empty">The green arrow shows the best move in this position.</div></div>`;
     const cur = body.querySelector(".m.cur"); if (cur) cur.scrollIntoView({ block: "nearest" });
   }
 }
@@ -851,8 +870,9 @@ function applyTheme() {
   r.setProperty("--frame", t.frame);
 }
 function posString(n) { return (S.startFen ? "fen " + S.startFen : "startpos") + (n ? " moves " + S.moves.slice(0, n).join(" ") : ""); }
-function readInfo(n) {
-  const txt = engineCall("ombrix_info", posString(n));
+function readInfo(n) { return infoFor(posString(n)); }
+function infoFor(req) {
+  const txt = engineCall("ombrix_info", req);
   const r = { fen: START, status: "play", check: false, king: null, moves: new Map() };
   for (const line of txt.split("\n")) {
     const sp = line.indexOf(" "); if (sp < 0) continue;
@@ -1182,11 +1202,13 @@ function drawSide() {
   document.getElementById("customColors").classList.toggle("on", S.theme === "custom");
   document.getElementById("customTime").classList.toggle("on", S.time === "custom");
   document.getElementById("tabReview").style.display = S.result ? "" : "none";
-  document.getElementById("tabReview").textContent = S.watch ? "Watching" : "Review";
+  document.getElementById("tabReview").textContent = S.watch ? S.watch.tab || "Watching" : "Review";
   document.querySelector('.tabs [data-tab="panePlay"]').style.display = S.watch ? "none" : "";
   document.getElementById("watchBar").style.display = S.watch ? "" : "none";
   if (S.watch) document.getElementById("watchTitle").textContent = S.watch.title;
   document.getElementById("wPlay").innerHTML = watchTimer ? "&#10073;&#10073; Pause" : "&#9654; Play";
+  document.getElementById("wPlay").style.display = S.moves.length ? "" : "none";
+  document.getElementById("rvModes").style.visibility = S.moves.length ? "" : "hidden";
   document.getElementById("undo").disabled = S.moves.length === 0 || (S.moves.length === 1 && S.human === "b");
   document.getElementById("draw").disabled = !!S.result || S.moves.length < 2;
   document.getElementById("resign").disabled = !!S.result || S.moves.length < 1;
@@ -1449,28 +1471,191 @@ function setupWatch() {
     draw();
   };
 }
-function enterWatch(i) {
-  const g = MATCH_GAMES[i]; if (!g) return;
+// Show a finished game (a match game or one the user brought) in the review pane.
+function viewGame(v) {
   stopThinking(); closeCard(); stopWatchTimer(); premoves = []; selected = null;
   if (!S.watch) watchSaved = JSON.parse(JSON.stringify(S));
   const keep = { level: S.level, time: S.time, pick: S.pick, custom: S.custom, theme: S.theme, colors: S.colors, hints: false };
-  S = Object.assign({}, keep, { human: g.w === "Ombrix" ? "w" : "b", moves: [], sans: [], fens: [START], clocks: { w: 0, b: 0 }, result: null, lastScore: null, started: true, an: [] });
-  if (g.fen) { S.startFen = g.fen; S.fens = [g.fen]; }
-  const clean = x => x.replace(/[+#!?]/g, "");
-  for (const san of g.m) {
-    const inf = readInfo(S.moves.length);
-    let u = null;
-    for (const [uu, ss] of inf.moves) if (clean(ss) === clean(san)) { u = uu; break; }
-    if (!u) break;
-    S.moves.push(u); S.sans.push(inf.moves.get(u)); S.fens.push(readInfo(S.moves.length).fen);
-  }
+  S = Object.assign({}, keep, { human: v.human, moves: v.ucis.slice(), sans: v.sans.slice(), fens: v.fens.slice(), clocks: { w: 0, b: 0 }, result: v.result, lastScore: null, started: true, an: [] });
+  if (v.fen) S.startFen = v.fen;
   info = readInfo(S.moves.length);
+  S.watch = v.watch;
+  flipped = v.flip; view = 0; review.mode = v.mode;
+  showTab("paneReview");
+}
+// Turn SAN (or UCI) moves into checked moves from a start position.
+function sanKey(x) { return x.replace(/e\.p\./g, "").replace(/0/g, "O").replace(/[+#!?=x:]/g, ""); }
+function resolveMoves(fen, toks) {
+  const base = fen ? "fen " + fen : "startpos";
+  const ucis = [], sans = [];
+  let inf = infoFor(base);
+  const fens = [inf.fen];
+  for (let i = 0; i < toks.length; i++) {
+    const tok = toks[i], k = sanKey(tok);
+    let u = null;
+    if (/^[a-h][1-8][a-h][1-8][qrbn]?$/i.test(tok) && inf.moves.has(tok.toLowerCase())) u = tok.toLowerCase();
+    else for (const [uu, ss] of inf.moves) if (sanKey(ss) === k) { u = uu; break; }
+    if (!u) return { ucis, sans, fens, bad: { i, tok, side: turnOf(inf.fen) } };
+    ucis.push(u); sans.push(inf.moves.get(u));
+    inf = infoFor(base + " moves " + ucis.join(" "));
+    fens.push(inf.fen);
+  }
+  return { ucis, sans, fens, bad: null };
+}
+function enterWatch(i) {
+  const g = MATCH_GAMES[i]; if (!g) return;
+  const r = resolveMoves(g.fen || null, g.m);
   const om = g.w === "Ombrix" ? "w" : "b", sfc = om === "w" ? "b" : "w";
   const title = g.r === "1/2-1/2" ? "Draw" : (g.r === "1-0") === (om === "w") ? "Ombrix wins" : "Stockfish wins";
-  S.result = { title, why: g.why };
-  S.watch = { names: { [om]: "Ombrix", [sfc]: "Stockfish" }, subs: { [om]: "Rust engine, 1 thread", [sfc]: g.e }, title: `${g.w} vs ${g.b}, ${g.r}` };
-  flipped = om === "b"; view = 0; review.mode = "moves";
-  showTab("paneReview");
+  viewGame({ human: om, ucis: r.ucis, sans: r.sans, fens: r.fens, fen: g.fen || null, result: { title, why: g.why }, flip: om === "b", mode: "moves",
+    watch: { names: { [om]: "Ombrix", [sfc]: "Stockfish" }, subs: { [om]: "Rust engine, 1 thread", [sfc]: g.e }, title: `${g.w} vs ${g.b}, ${g.r}`, tab: "Watching",
+      note: "Labels and accuracy come from Ombrix checking each move, so Stockfish is judged by a weaker engine." } });
+}
+
+// ---------------------------------------------------------------- analyse any game
+// Read every game in a PGN text: tags, main line moves and result. Comments,
+// side lines and annotation marks are skipped.
+function parsePgn(text) {
+  const games = [];
+  let g = null, depth = 0;
+  const open = () => (g = { tags: {}, toks: [], res: null });
+  const close = () => { if (g && (g.toks.length || Object.keys(g.tags).length)) games.push(g); g = null; };
+  const re = /\[\s*([A-Za-z0-9_]+)\s+"((?:[^"\\]|\\.)*)"\s*\]|\{[^}]*\}?|;[^\n]*|\(|\)|\$\d+|1-0|0-1|1\/2-1\/2|½-½|\*|\d+\s*\.+|[^\s(){}\[\];]+/g;
+  let m;
+  while ((m = re.exec(text))) {
+    const t = m[0];
+    if (m[1] !== undefined) {
+      if (depth) continue;
+      if (g && (g.toks.length || g.res)) close();
+      if (!g) open();
+      g.tags[m[1]] = m[2].replace(/\\(.)/g, "$1");
+      continue;
+    }
+    if (t[0] === "{" || t[0] === ";" || t[0] === "$") continue;
+    if (t === "(") { depth++; continue; }
+    if (t === ")") { depth = Math.max(0, depth - 1); continue; }
+    if (depth) continue;
+    if (/^\d+\s*\.+$/.test(t)) continue;
+    if (/^(1-0|0-1|1\/2-1\/2|½-½|\*)$/.test(t)) { if (!g) open(); g.res = t === "½-½" ? "1/2-1/2" : t; close(); continue; }
+    const mv = t.replace(/^\d+\.+/, "").replace(/[!?]+$/, "");
+    if (!mv || /^[!?]+$/.test(mv)) continue;
+    if (!g) open();
+    g.toks.push(mv);
+  }
+  close();
+  return games;
+}
+// Check a FEN the way a person would type it, and fill in missing fields.
+function checkFen(raw) {
+  const p = raw.trim().split(/\s+/);
+  if (p.length < 1 || p.length > 6) return { err: "That FEN has too many parts." };
+  const rows = p[0].split("/");
+  if (rows.length !== 8) return { err: "The board part of a FEN needs 8 rows split by /." };
+  const cnt = {};
+  for (let r = 0; r < 8; r++) {
+    let n = 0;
+    for (const ch of rows[r]) {
+      if (/[1-8]/.test(ch)) n += +ch;
+      else if (/[pnbrqkPNBRQK]/.test(ch)) { n++; cnt[ch] = (cnt[ch] || 0) + 1; if ((ch === "p" || ch === "P") && (r === 0 || r === 7)) return { err: "A pawn can't stand on the first or last row." }; }
+      else return { err: `"${ch}" is not a piece letter in a FEN.` };
+    }
+    if (n !== 8) return { err: `Row ${8 - r} of the FEN covers ${n} squares, not 8.` };
+  }
+  if (cnt.K !== 1 || cnt.k !== 1) return { err: "Each side needs exactly one king." };
+  for (const side of ["PNBRQK", "pnbrqk"]) {
+    const total = [...side].reduce((x, c) => x + (cnt[c] || 0), 0);
+    if ((cnt[side[0]] || 0) > 8 || total > 16) return { err: "One side has more pieces than a real game allows." };
+  }
+  const turn = p[1] || "w";
+  if (!/^[wb]$/.test(turn)) return { err: "The second part of a FEN says whose move it is: w or b." };
+  const cas = p[2] || "-", ep = p[3] || "-";
+  if (!/^(-|[KQkq]{1,4})$/.test(cas)) return { err: "The castling part of the FEN should look like KQkq or -." };
+  if (!/^(-|[a-h][36])$/.test(ep)) return { err: "The en passant part of the FEN should be a square like e3, or -." };
+  const hm = /^\d+$/.test(p[4] || "") ? p[4] : "0", fm = /^\d+$/.test(p[5] || "") && +p[5] > 0 ? p[5] : "1";
+  const fen = [p[0], turn, cas, ep, hm, fm].join(" ");
+  const other = infoFor("fen " + [p[0], turn === "w" ? "b" : "w", "-", "-", "0", "1"].join(" "));
+  if (other.check) return { err: `${turn === "w" ? "Black" : "White"} is in check but it is ${turn === "w" ? "White" : "Black"}'s move, so this position can't happen.` };
+  return { fen };
+}
+function looksLikeFen(t) { return !/[\[\]{}]/.test(t) && /^\s*[pnbrqkPNBRQK1-8]+(\/[pnbrqkPNBRQK1-8]*){5,9}(\s|$)/.test(t); }
+const AN_MAX = 2000;
+let anGames = [];
+function anLabel(g, i) {
+  const w = g.tags.White && g.tags.White !== "?" ? g.tags.White : "White", b = g.tags.Black && g.tags.Black !== "?" ? g.tags.Black : "Black";
+  const r = g.tags.Result && g.tags.Result !== "*" ? g.tags.Result : g.res || "*";
+  const d = g.tags.Date && !/^\?/.test(g.tags.Date) ? `, ${g.tags.Date.replace(/\.\?\?/g, "")}` : "";
+  return `${i + 1}. ${w} vs ${b}, ${r}, ${Math.ceil(g.toks.length / 2)} moves${d}`;
+}
+function anSay(t, bad) { const h = document.getElementById("anHint"); h.textContent = t; h.classList.toggle("bad", !!bad); }
+function anRead() {
+  const text = document.getElementById("anText").value, sel = document.getElementById("anPick");
+  anGames = [];
+  sel.style.display = "none";
+  if (!text.trim()) { anSay("Ombrix labels every move and shows the better ones."); return; }
+  if (looksLikeFen(text)) { anSay("Looks like a FEN position. Press Analyse to see the best move."); return; }
+  const all = parsePgn(text).filter(g => g.toks.length || g.tags.FEN);
+  if (!all.length) { anSay("No moves found. Paste a PGN like 1. e4 e5 2. Nf3, or a FEN.", true); return; }
+  anGames = all.slice(0, AN_MAX);
+  if (anGames.length > 1) {
+    sel.innerHTML = anGames.map((g, i) => `<option value="${i}">${anLabel(g, i).replace(/[<>&"]/g, c => ({ "<": "&lt;", ">": "&gt;", "&": "&amp;", '"': "&quot;" })[c])}</option>`).join("");
+    sel.style.display = "block";
+    anSay(`${all.length} games found${all.length > AN_MAX ? `, showing the first ${AN_MAX}` : ""}. Pick one and press Analyse.`);
+  } else { const n = Math.ceil(anGames[0].toks.length / 2); anSay(`One game found, ${n} move${n === 1 ? "" : "s"}. Press Analyse.`); }
+  requestAnimationFrame(fitPanel);
+}
+function anGo() {
+  if (!info) return;
+  const text = document.getElementById("anText").value;
+  if (!text.trim()) { anSay("Paste a PGN or a FEN first, or upload a .pgn file.", true); return; }
+  if (looksLikeFen(text)) {
+    const f = checkFen(text);
+    if (f.err) { anSay(f.err, true); return; }
+    const inf = infoFor("fen " + f.fen), side = turnOf(inf.fen);
+    const st = { checkmate: "Checkmate.", stalemate: "Stalemate.", fifty: "Draw by the fifty move rule.", material: "Not enough pieces left to mate." }[inf.status];
+    viewGame({ human: side, ucis: [], sans: [], fens: [inf.fen], fen: f.fen, result: { title: "Position", why: st || "" }, flip: side === "b", mode: "moves",
+      watch: { names: { w: "White", b: "Black" }, subs: { w: "", b: "" }, title: "Your position", tab: "Analysis", note: "" } });
+    review.showBest = true; draw();
+    return;
+  }
+  if (!anGames.length) anRead();
+  if (!anGames.length) return;
+  const g = anGames[anGames.length > 1 ? +document.getElementById("anPick").value || 0 : 0];
+  let fen = null;
+  if (g.tags.FEN) { const f = checkFen(g.tags.FEN); if (f.err) { anSay("The game's start position: " + f.err, true); return; } fen = f.fen; }
+  const r = resolveMoves(fen, g.toks);
+  if (r.bad) {
+    const startNo = fen ? +fen.split(" ")[5] : 1, startB = fen && turnOf(fen) === "b";
+    const half = r.bad.i + (startB ? 1 : 0), no = startNo + Math.floor(half / 2);
+    anSay(`Move ${no}${r.bad.side === "w" ? "." : "..."} ${r.bad.tok} is not a legal move there, so this game can't be read.`, true);
+    return;
+  }
+  const name = c => { const v = g.tags[c === "w" ? "White" : "Black"]; return v && v !== "?" ? v : c === "w" ? "White" : "Black"; };
+  const sub = c => { const e = g.tags[c === "w" ? "WhiteElo" : "BlackElo"]; return e && /^\d+$/.test(e) ? `Rated ${e}` : c === "w" ? "White" : "Black"; };
+  const res = g.tags.Result && g.tags.Result !== "*" ? g.tags.Result : g.res || "*";
+  const title = res === "1-0" ? `${name("w")} won` : res === "0-1" ? `${name("b")} won` : res === "1/2-1/2" ? "Draw" : "Game review";
+  const last = r.sans[r.sans.length - 1] || "", term = (g.tags.Termination || "").toLowerCase();
+  const why = last.endsWith("#") ? "Checkmate." : /time/.test(term) ? "Won on time." : /abandon/.test(term) ? "Game abandoned." : "";
+  viewGame({ human: "w", ucis: r.ucis, sans: r.sans, fens: r.fens, fen, result: { title, why }, flip: false, mode: "summary",
+    watch: { names: { w: name("w"), b: name("b") }, subs: { w: sub("w"), b: sub("b") }, title: `${name("w")} vs ${name("b")}, ${res}`, tab: "Analysis",
+      note: "Labels and accuracy come from Ombrix checking each move." } });
+}
+function setupAnalyse() {
+  const ta = document.getElementById("anText"), input = document.getElementById("anInput");
+  let t = null;
+  ta.addEventListener("input", () => { clearTimeout(t); t = setTimeout(anRead, 250); });
+  document.getElementById("anPick").onchange = () => anSay(`Game ${+document.getElementById("anPick").value + 1} picked. Press Analyse.`);
+  document.getElementById("anFile").onclick = () => input.click();
+  input.onchange = () => {
+    const f = input.files && input.files[0]; input.value = "";
+    if (!f) return;
+    if (f.size > 30 * 1024 * 1024) { anSay("That file is over 30 MB. Split it into smaller files first.", true); return; }
+    const rd = new FileReader();
+    rd.onload = () => { ta.value = String(rd.result); anRead(); if (anGames.length === 1) anGo(); };
+    rd.onerror = () => anSay("This browser could not read that file.", true);
+    rd.readAsText(f);
+  };
+  document.getElementById("anGo").onclick = anGo;
+  document.getElementById("wFlip").onclick = () => { flipped = !flipped; draw(); };
 }
 function exitWatch(quiet) {
   stopWatchTimer();
@@ -1577,7 +1762,7 @@ function setupPicks() {
     view = Math.max(0, Math.min(S.moves.length, p)); if (review.mode === "summary") review.mode = "moves"; draw();
   };
   document.addEventListener("keydown", e => {
-    if (e.target.tagName === "INPUT") return;
+    if (/^(INPUT|TEXTAREA|SELECT)$/.test(e.target.tagName)) return;
     if (e.key === "Escape") { clearPremoves(); return; }
     if (e.key === "h" || e.key === "H") { toggleHints(); return; }
     if (e.key === "ArrowLeft") nav(-1); else if (e.key === "ArrowRight") nav(1);
@@ -1623,6 +1808,7 @@ function setStatusNote(t) {
   flipped = S.human === "b";
   document.getElementById("loading").remove();
   setupWatch();
+  setupAnalyse();
   draw();
   lastTick = performance.now();
   requestAnimationFrame(tick);

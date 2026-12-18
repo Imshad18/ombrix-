@@ -1,0 +1,22 @@
+[package]
+name = "zorvane"
+version = "1.0.0"
+edition = "2021"
+description = "Zorvane, a UCI chess engine written in Rust"
+license = "MIT"
+
+[lib]
+path = "src/lib.rs"
+
+[[bin]]
+name = "zorvane"
+path = "src/main.rs"
+
+[dependencies]
+
+[profile.release]
+opt-level = 3
+lto = "fat"
+codegen-units = 1
+panic = "abort"
+debug = false

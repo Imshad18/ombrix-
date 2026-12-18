@@ -121,6 +121,16 @@ fn main() {
     let fs = (2.0 / (32.0f32)).sqrt();
     for x in p.fw.iter_mut() { *x = (rng.f() * 2.0 - 1.0) * fs * 0.5; }
     for x in p.ow.iter_mut() { *x = (rng.f() * 2.0 - 1.0) * (1.0 / (2.0 * H as f32).sqrt()); }
+    // OMBRIX_INIT=<net.nnue>: start from an existing quantized net (fine-tuning / resuming)
+    if let Ok(path) = std::env::var("OMBRIX_INIT") {
+        let b = std::fs::read(&path).expect("init net");
+        let mut it = b.chunks_exact(2).map(|c| i16::from_le_bytes([c[0], c[1]]) as f32);
+        for x in p.fw.iter_mut() { *x = it.next().unwrap() / QA as f32; }
+        for x in p.fb.iter_mut() { *x = it.next().unwrap() / QA as f32; }
+        for x in p.ow.iter_mut() { *x = it.next().unwrap() / QB as f32; }
+        for x in p.ob.iter_mut() { *x = it.next().unwrap() / (QA * QB) as f32; }
+        eprintln!("init from {}", path);
+    }
     let mut m1 = Params::zeros(); let mut m2 = Params::zeros();
     let (b1, b2, eps) = (0.9f32, 0.999f32, 1e-8f32);
     let mut step = 0i32;

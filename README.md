@@ -64,7 +64,7 @@ RUSTFLAGS="-C target-cpu=x86-64-v3" cargo build --release --target x86_64-pc-win
 - Transposition table shared between threads (Lazy SMP)
 - Null move pruning, late move reductions, reverse futility pruning, razoring, ProbCut, late move pruning, SEE pruning, singular extensions, internal iterative reductions
 - Move ordering with killer moves, counter moves, history, capture history and continuation history
-- Correction history on the static evaluation, keyed by the pawns and by the other pieces of each side (the second table added about +14 Elo in 638 self-play games)
+- Correction history on the static evaluation, keyed by the pawns, by the other pieces of each side, and by the last two moves played (the last two tables added about +14 and +13 Elo in self-play)
 - NNUE evaluation (768 inputs times 4 king position buckets, to 512 hidden per side, 8 output buckets, SCReLU), trained with the built-in trainer on 247.8 million positions from the Lichess evaluation database (CC0), scored by Stockfish at depth 16 or more. The king buckets added about 18 Elo in a 600 game self-play test (154 wins, 122 losses, 324 draws)
 - Built-in self-play data generator and network trainer
 

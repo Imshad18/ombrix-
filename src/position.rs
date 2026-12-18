@@ -42,6 +42,7 @@ pub struct Position {
     pub fullmove: u16,
     pub hash: u64,
     pub pawn_hash: u64,
+    pub np_hash: [u64; 2],
     pub checkers: u64,
 }
 
@@ -50,7 +51,7 @@ pub const START_FEN: &str = "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq 
 impl Position {
     pub fn empty() -> Self {
         Position { pieces: [0; 6], colors: [0; 2], board: [NO_PIECE; 64], stm: WHITE, castling: 0, ep: 64,
-                   halfmove: 0, fullmove: 1, hash: 0, pawn_hash: 0, checkers: 0 }
+                   halfmove: 0, fullmove: 1, hash: 0, pawn_hash: 0, np_hash: [0; 2], checkers: 0 }
     }
     pub fn startpos() -> Self { Self::from_fen(START_FEN).unwrap() }
 
@@ -65,6 +66,7 @@ impl Position {
         self.pieces[piece_type(p)] |= b; self.colors[piece_color(p)] |= b; self.board[sq] = p;
         self.hash ^= zob().piece[p as usize][sq];
         if piece_type(p) == PAWN || piece_type(p) == KING { self.pawn_hash ^= zob().piece[p as usize][sq]; }
+        if piece_type(p) != PAWN { self.np_hash[piece_color(p)] ^= zob().piece[p as usize][sq]; }
     }
     #[inline(always)]
     fn remove(&mut self, sq: usize) {
@@ -72,6 +74,7 @@ impl Position {
         self.pieces[piece_type(p)] ^= b; self.colors[piece_color(p)] ^= b; self.board[sq] = NO_PIECE;
         self.hash ^= zob().piece[p as usize][sq];
         if piece_type(p) == PAWN || piece_type(p) == KING { self.pawn_hash ^= zob().piece[p as usize][sq]; }
+        if piece_type(p) != PAWN { self.np_hash[piece_color(p)] ^= zob().piece[p as usize][sq]; }
     }
 
     pub fn from_fen(fen: &str) -> Option<Self> {

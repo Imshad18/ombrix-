@@ -54,6 +54,7 @@ pub struct Thread {
     capt: Vec<i32>,         // [12][64][6]
     cont: Vec<i16>,         // [768][768]
     corr: Vec<i32>,         // pawn correction history [2][16384]
+    corr_np: Vec<i32>,      // non-pawn correction history [stm][color][16384]
     counter: Vec<Move>,     // [768]
     pub game_hashes: Vec<u64>,
     path: Vec<u64>,
@@ -96,7 +97,7 @@ impl Thread {
             acc_ok: vec![false; MAX_PLY + 8],
             deltas: vec![Delta::default(); MAX_PLY + 8],
             hist: vec![0; 2 * 64 * 64], capt: vec![0; 12 * 64 * 6], cont: vec![0; CONT_SIZE],
-            corr: vec![0; 2 * 16384], counter: vec![Move::NULL; 768],
+            corr: vec![0; 2 * 16384], corr_np: vec![0; 4 * 16384], counter: vec![Move::NULL; 768],
             game_hashes: Vec::new(), path: Vec::with_capacity(1024),
             pv: vec![[Move::NULL; MAX_PLY + 1]; MAX_PLY + 2], pv_len: vec![0; MAX_PLY + 2],
             best_move: Move::NULL, best_score: 0, completed_depth: 0, root_nodes: Vec::new(),
@@ -109,6 +110,7 @@ impl Thread {
         self.capt.iter_mut().for_each(|x| *x = 0);
         self.cont.iter_mut().for_each(|x| *x = 0);
         self.corr.iter_mut().for_each(|x| *x = 0);
+        self.corr_np.iter_mut().for_each(|x| *x = 0);
         self.counter.iter_mut().for_each(|x| *x = Move::NULL);
     }
 
@@ -160,8 +162,11 @@ impl Thread {
     #[inline(always)]
     fn corr_idx(&self, ply: usize) -> usize { let p = &self.pos[ply]; p.stm * 16384 + (p.pawn_hash as usize & 16383) }
     #[inline(always)]
+    fn np_idx(&self, ply: usize, c: usize) -> usize { let p = &self.pos[ply]; (p.stm * 2 + c) * 16384 + (p.np_hash[c] as usize & 16383) }
+    #[inline(always)]
     fn corrected(&self, ply: usize, raw: i32) -> i32 {
-        (raw + self.corr[self.corr_idx(ply)] / 256).clamp(-MATE_BOUND + 1, MATE_BOUND - 1)
+        let c = self.corr[self.corr_idx(ply)] * 2 + self.corr_np[self.np_idx(ply, 0)] + self.corr_np[self.np_idx(ply, 1)];
+        (raw + c / 512).clamp(-MATE_BOUND + 1, MATE_BOUND - 1)
     }
 
     // ---------- make / unmake ----------
@@ -620,6 +625,11 @@ impl Thread {
                 let idx = self.corr_idx(ply);
                 let v = &mut self.corr[idx];
                 *v = ((*v * (256 - w) + diff * w) / 256).clamp(-256 * 64, 256 * 64);
+                for c in 0..2 {
+                    let idx = self.np_idx(ply, c);
+                    let v = &mut self.corr_np[idx];
+                    *v = ((*v * (256 - w) + diff * w) / 256).clamp(-256 * 64, 256 * 64);
+                }
             }
         }
         best

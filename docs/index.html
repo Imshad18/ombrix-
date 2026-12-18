@@ -163,10 +163,10 @@ body.tall .page { flex-direction: column; justify-content: flex-start; padding: 
 .bar { flex-wrap: nowrap !important; gap: 5px !important; }
 .bar .btn { padding: 7px 2px !important; font-size: 12.5px !important; white-space: nowrap; }
 body.tall .side header { display: none; }
-body.tall .moves { flex: none; display: flex; overflow-x: auto; overflow-y: hidden; white-space: nowrap; height: 34px; padding: 4px 6px; align-items: center; }
-body.tall .moves .r { display: inline-flex; gap: 3px; padding: 0 4px; background: none; align-items: center; }
-body.tall .moves .empty { padding: 0 8px; }
-body.tall .status { flex: 1; min-height: 0; overflow: hidden; padding: 6px 12px; }
+body.tall .moves { padding: 3px 0; font-size: 13.5px; }
+body.tall .moves .r { padding: 0 10px; }
+body.tall .moves .empty { padding: 4px 10px; }
+body.tall .status { flex: none; min-height: 0; overflow: hidden; padding: 6px 12px; }
 body.tall .foot { padding: 6px 12px; }
 body.tall .foot span { display: none; }
 body.tall .sec { padding: 8px 12px; }
@@ -247,6 +247,24 @@ body.tall .tabs button { font-size: 11.5px; white-space: nowrap; padding: 8px 0 
 .rvmodes .pick { flex-wrap: nowrap; }
 body.tall .rvprog { padding: 5px 10px 0; }
 body.cr1 .rvprog, body.cr2 .rvgraph, body.cr3 .rvmodes { display: none !important; }
+/* phones: slimmer player bars, tabs and buttons so the panel under the board gets more room */
+body.tall .left { gap: 4px; }
+body.tall .who { height: 36px; gap: 8px; }
+body.tall .who .name { gap: 8px; }
+body.tall .who .face { width: 30px; height: 30px; }
+body.tall .who .face svg { width: 24px; height: 24px; }
+body.tall .who b { font-size: 15px; }
+body.tall .who small { font-size: 11px; margin-top: -1px; }
+body.tall .who .taken { height: 18px; }
+body.tall .who .taken svg { width: 16px; height: 16px; }
+body.tall .clock { font-size: 17px; padding: 6px 9px; min-width: 70px; }
+body.tall .tabs button { padding: 7px 0 5px; }
+body.tall .nav { padding: 5px 8px; gap: 5px; }
+body.tall .nav .btn { padding: 3px 0; }
+body.tall .srow { font-size: 13px; padding: 0; }
+body.tall .srow.acc { padding: 2px 0 4px; margin-bottom: 2px; }
+body.tall .srow.acc em { font-size: 15px; padding: 1px 5px; }
+
 body.tall .rvbody .moves.rv { display: block; height: auto; white-space: normal; overflow: visible; }
 body.tall .rvbody .moves.rv .r { display: grid; }
 </style>
@@ -900,14 +918,14 @@ function xy(i) { const p = sqPos(i), s = sqSize(); return `translate(${p.x * s}p
 function fit() {
   const W = window.innerWidth, H = window.innerHeight;
   const hb = evalBarOn();
-  const bars = 44 * 2 + 8 * 2;
+  const bars = 44 * 2 + 8 * 2, tallBars = 36 * 2 + 4 * 2;
   // Keep clear space at the top and bottom so nothing sits under a taskbar
   // or against the edge of the window.
   const wTop = Math.max(14, Math.round(H * 0.025)), wBot = Math.max(22, Math.round(H * 0.05));
   const tTop = 6, tBot = Math.max(10, Math.round(H * 0.02));
   const wideSq = Math.floor(Math.min(H - wTop - wBot - bars - 20, W - 24 - 18 - 320 - 20 - (hb ? 30 : 0)) / 8);
-  const panelMin = reviewing() ? 180 : 236;
-  const tallSq = Math.floor(Math.min(W - 12 - 8 - (hb ? 22 : 0), H - tTop - tBot - bars - 8 - 6 - panelMin) / 8);
+  const panelMin = 272;
+  const tallSq = Math.floor(Math.min(W - 12 - 8 - (hb ? 22 : 0), H - tTop - tBot - tallBars - 8 - 6 - panelMin) / 8);
   const wide = wideSq >= tallSq * 0.9;
   document.body.classList.toggle("tall", !wide);
   const page = document.querySelector(".page"), side = document.querySelector(".side"), left = document.querySelector(".left");
@@ -917,7 +935,7 @@ function fit() {
   let sq = Math.max(24, wide ? wideSq : tallSq);
   const apply = () => {
     document.documentElement.style.setProperty("--sq", sq + "px");
-    const leftH = bars + 8 * sq + (wide ? 20 : 8);
+    const leftH = (wide ? bars : tallBars) + 8 * sq + (wide ? 20 : 8);
     document.body.classList.toggle("short", wide && leftH < 470);
     if (wide) { side.style.width = ""; side.style.height = leftH + "px"; }
     else {
@@ -947,7 +965,7 @@ function fitPanel() {
   const side = document.querySelector(".side"), body = document.getElementById("rvBody"), nav = pane.querySelector(".nav");
   for (const c of lv) {
     const clipped = nav.getBoundingClientRect().bottom > side.getBoundingClientRect().bottom - 1;
-    if (!clipped && (c === "cr3" || body.clientHeight >= 46)) return;
+    if (!clipped && (c === "cr3" || body.clientHeight >= 110)) return;
     b.classList.add(c);
   }
 }

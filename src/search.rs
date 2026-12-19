@@ -1,4 +1,5 @@
 // Search: iterative deepening, aspiration windows, PVS with pruning, quiescence, Lazy SMP.
+use crate::tune::{p as tp, *};
 use crate::movegen::*;
 use crate::nnue::{self, Acc, Delta};
 use crate::position::Position;
@@ -80,15 +81,15 @@ fn hist_update(v: &mut i32, bonus: i32, max: i32) { *v += bonus - *v * bonus.abs
 #[inline(always)]
 fn hist_update16(v: &mut i16, bonus: i32) { let x = *v as i32; *v = (x + bonus - x * bonus.abs() / 16384) as i16; }
 #[inline(always)]
-fn stat_bonus(d: i32) -> i32 { (170 * d - 100).min(1700) }
+fn stat_bonus(d: i32) -> i32 { (tp(HBONUS) * d - 100).min(1700) }
 #[inline(always)]
-fn stat_malus(d: i32) -> i32 { (200 * d - 120).min(1500) }
+fn stat_malus(d: i32) -> i32 { (tp(HMALUS) * d - 120).min(1500) }
 
 impl Thread {
     pub fn new(id: usize, shared: Arc<Shared>) -> Box<Thread> {
         let mut lmr = vec![[0i32; 64]; 64];
         for d in 1..64 { for m in 1..64 {
-            lmr[d][m] = (0.75 + (d as f64).ln() * (m as f64).ln() / 2.25) as i32;
+            lmr[d][m] = (tp(LMR_BASE) as f64 / 100.0 + (d as f64).ln() * (m as f64).ln() / (tp(LMR_DIV) as f64 / 100.0)) as i32;
         }}
         Box::new(Thread {
             id, shared, nodes: 0, seldepth: 0,
@@ -427,18 +428,18 @@ impl Thread {
 
         if !pv_node && !in_check && excluded.is_null() {
             // Reverse futility pruning
-            if depth <= 8 && eval - 80 * (depth - improving as i32) >= beta && eval < MATE_BOUND {
+            if depth <= tp(RFP_DEPTH) && eval - tp(RFP_MARGIN) * (depth - improving as i32) >= beta && eval < MATE_BOUND {
                 return (eval + beta) / 2;
             }
             // Razoring
-            if depth <= 3 && eval + 220 * depth < alpha {
+            if depth <= 3 && eval + tp(RAZOR) * depth < alpha {
                 let s = self.qsearch(ply, alpha, alpha + 1);
                 if s <= alpha { return s; }
             }
             // Null move pruning
             if depth >= 3 && eval >= beta && self.stack[ply].static_eval >= beta - 20 * depth + 180
                 && ply >= 1 && !self.stack[ply - 1].mv.is_null() && pos.non_pawn_material(pos.stm) && beta > -MATE_BOUND {
-                let r = 4 + depth / 3 + ((eval - beta) / 200).min(3);
+                let r = tp(NMP_BASE) + depth / 3 + ((eval - beta) / tp(NMP_DIV)).min(3);
                 self.make_null(ply);
                 let s = -self.negamax(ply + 1, depth - r, -beta, -beta + 1, !cut_node);
                 self.unmake();
@@ -446,7 +447,7 @@ impl Thread {
                 if s >= beta { return if s >= MATE_BOUND { beta } else { s }; }
             }
             // ProbCut
-            let pc_beta = beta + 200 - 50 * improving as i32;
+            let pc_beta = beta + tp(PROBCUT) - 50 * improving as i32;
             if depth >= 5 && beta.abs() < MATE_BOUND
                 && !tte.map_or(false, |e| e.depth >= depth - 3 && score_from_tt(e.score, ply) < pc_beta) {
                 let mut ml = MoveList::new();
@@ -501,7 +502,7 @@ impl Thread {
         let mut noisy_tried: [Move; 32] = [Move::NULL; 32];
         let mut nn = 0;
         let mut skip_quiets = false;
-        let lmp_limit = (3 + depth * depth) / (2 - improving as i32);
+        let lmp_limit = (tp(LMP_BASE) + depth * depth) / (2 - improving as i32);
 
         for i in 0..ml.len {
             let mut bi = i;
@@ -518,11 +519,11 @@ impl Thread {
                 let lmr_depth = (depth - 1 - self.lmr[depth.min(63) as usize][(legal + 1).min(63)]).max(0);
                 if quiet {
                     if legal as i32 >= lmp_limit { skip_quiets = true; continue; }
-                    if !in_check && lmr_depth <= 9 && self.stack[ply].static_eval + 120 + 110 * lmr_depth <= alpha { skip_quiets = true; continue; }
-                    if lmr_depth <= 4 && hist < -3000 * depth { continue; }
-                    if !pos.see_ge(m, -40 * lmr_depth * lmr_depth) { continue; }
+                    if !in_check && lmr_depth <= 9 && self.stack[ply].static_eval + tp(FUT_BASE) + tp(FUT_MULT) * lmr_depth <= alpha { skip_quiets = true; continue; }
+                    if lmr_depth <= 4 && hist < -tp(HIST_PRUNE) * depth { continue; }
+                    if !pos.see_ge(m, -tp(SEE_QUIET) * lmr_depth * lmr_depth) { continue; }
                 } else {
-                    if depth <= 8 && !pos.see_ge(m, -100 * depth) { continue; }
+                    if depth <= 8 && !pos.see_ge(m, -tp(SEE_NOISY) * depth) { continue; }
                 }
             }
 
@@ -540,7 +541,7 @@ impl Thread {
                         if self.shared.stop.load(Relaxed) { return 0; }
                         if s < sbeta {
                             ext = 1;
-                            if !pv_node && s < sbeta - 16 && self.stack[ply].dext < 8 { ext = 2; self.stack[ply].dext += 1; }
+                            if !pv_node && s < sbeta - tp(SE_DOUBLE) && self.stack[ply].dext < 8 { ext = 2; self.stack[ply].dext += 1; }
                         } else if sbeta >= beta { return sbeta; }
                         else if ts >= beta { ext = -2; }
                         else if cut_node { ext = -1; }
@@ -552,7 +553,7 @@ impl Thread {
             let nodes_before = self.nodes;
             self.make(ply, m);
             let gives_check = self.pos[ply + 1].in_check();
-            if ext == 0 && gives_check && depth <= 6 && !root { ext = 1; }
+            if ext == 0 && gives_check && depth <= tp(CHECK_EXT_DEPTH) && !root { ext = 1; }
             let new_depth = depth - 1 + ext;
             let mut score;
             if depth >= 2 && legal > 1 + root as usize && (quiet || !tt_pv) {
@@ -561,13 +562,13 @@ impl Thread {
                 r += !improving as i32;
                 r += cut_node as i32 * 2;
                 r -= gives_check as i32;
-                if quiet { r -= hist / 8000; } else { r -= hist / 6000; }
+                if quiet { r -= hist / tp(LMR_HQ); } else { r -= hist / tp(LMR_HN); }
                 if !tt_move.is_null() && tt_move.is_tactical() { r += 1; }
                 if m == killers[0] || m == killers[1] || m == counter { r -= 1; }
                 let rd = (new_depth - r).clamp(1, new_depth.max(1));
                 score = -self.negamax(ply + 1, rd, -alpha - 1, -alpha, true);
                 if score > alpha && rd < new_depth {
-                    let deeper = score > best + 50 + 2 * new_depth;
+                    let deeper = score > best + tp(DEEPER) + 2 * new_depth;
                     let shallower = score < best + 8;
                     let nd = new_depth + deeper as i32 - shallower as i32;
                     score = -self.negamax(ply + 1, nd, -alpha - 1, -alpha, !cut_node);
@@ -666,6 +667,9 @@ impl Thread {
 
     pub fn search(&mut self, root: &Position, limits: Limits, overhead: u64) -> (Move, i32) {
         self.setup_time(limits, overhead);
+        for d in 1..64 { for m in 1..64 {
+            self.lmr[d][m] = (tp(LMR_BASE) as f64 / 100.0 + (d as f64).ln() * (m as f64).ln() / (tp(LMR_DIV) as f64 / 100.0)) as i32;
+        }}
         self.nodes = 0;
         self.pos[0] = *root;
         self.acc_ok.iter_mut().for_each(|x| *x = false);
@@ -688,7 +692,7 @@ impl Thread {
         let mut prev_scores: Vec<i32> = Vec::new();
         for depth in 1..=max_depth {
             self.seldepth = 0;
-            let mut delta = 15 + score.abs() / 64;
+            let mut delta = tp(ASP) + score.abs() / 64;
             let (mut alpha, mut beta) = if depth >= 4 { ((score - delta).max(-INF), (score + delta).min(INF)) } else { (-INF, INF) };
             let mut fail_high_reduce = 0;
             loop {

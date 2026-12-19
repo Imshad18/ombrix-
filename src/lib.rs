@@ -6,6 +6,7 @@ pub mod nnue;
 pub mod position;
 pub mod search;
 pub mod tt;
+pub mod tune;
 pub mod types;
 pub mod uci;
 pub mod datagen;

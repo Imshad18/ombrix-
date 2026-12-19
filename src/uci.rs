@@ -139,6 +139,11 @@ impl Engine {
                     println!("option name Hash type spin default 64 min 1 max 65536");
                     println!("option name Threads type spin default 1 min 1 max 256");
                     println!("option name Move Overhead type spin default 30 min 0 max 5000");
+                    if std::env::var("OMBRIX_TUNE").is_ok() {
+                        for (i, q) in crate::tune::PARAMS.iter().enumerate() {
+                            println!("option name {} type spin default {} min {} max {}", q.name, crate::tune::p(i), q.min, q.max);
+                        }
+                    }
                     println!("uciok");
                 }
                 "isready" => { println!("readyok"); }
@@ -153,7 +158,7 @@ impl Engine {
                             "hash" => { self.hash_mb = val.parse().unwrap_or(64).max(1); self.rebuild(); }
                             "threads" => { self.nthreads = val.parse().unwrap_or(1).max(1); self.rebuild(); }
                             "move overhead" => { self.overhead = val.parse().unwrap_or(30); }
-                            _ => {}
+                            _ => { if let Ok(x) = val.parse::<i32>() { crate::tune::set(&name, x); } }
                         }
                     }
                 }

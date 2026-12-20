@@ -66,6 +66,7 @@ RUSTFLAGS="-C target-cpu=x86-64-v3" cargo build --release --target x86_64-pc-win
 - Move ordering with killer moves, counter moves, history, capture history and continuation history
 - Correction history on the static evaluation, keyed by the pawns, by the other pieces of each side, and by the last two moves played (the last two tables added about +14 and +13 Elo in self-play)
 - NNUE evaluation (768 inputs times 4 king position buckets, to 512 hidden per side, 8 output buckets, SCReLU), trained with the built-in trainer on 247.8 million positions from the Lichess evaluation database (CC0), scored by Stockfish at depth 16 or more. The king buckets added about 18 Elo in a 600 game self-play test (154 wins, 122 losses, 324 draws)
+- Search settings (pruning margins, reductions, history bonuses and so on) tuned with 13688 short self-play games; the tuned values added about +16 Elo in a 960 game test (95% range +4 to +28)
 - Built-in self-play data generator and network trainer
 
 ## Build

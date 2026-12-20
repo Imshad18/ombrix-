@@ -33,10 +33,10 @@ Test matches at 10 seconds plus 0.1 seconds a move, one thread and 32 MB hash fo
 |---|---|---|---|
 | Stockfish set to 2600 Elo | 60 | 0 | 0 |
 | Stockfish set to 2900 Elo | 52 | 2 | 6 |
-| Stockfish set to 3190 Elo | 51 | 9 | 32 |
-| Stockfish 17.1 at full strength | 5 | 125 | 54 |
+| Stockfish set to 3190 Elo | 49 | 9 | 34 |
+| Stockfish 17.1 at full strength | 2 | 124 | 58 |
 
-The 3190 and full strength rows use 92 real opening lines, each played once with each color. Stockfish's Elo setting is tuned for slower games, so at this fast time control the limited Stockfish plays below its label. Full strength Stockfish is still clearly stronger than Ombrix, by about 270 Elo at this time control (latest run, December 20).
+The 3190 and full strength rows use 92 real opening lines, each played once with each color. Stockfish's Elo setting is tuned for slower games, so at this fast time control the limited Stockfish plays below its label. Full strength Stockfish is still clearly stronger than Ombrix, by about 280 Elo at this time control (latest run, December 20, with the current net).
 
 ## Run it on Windows
 

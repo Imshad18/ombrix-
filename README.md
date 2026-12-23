@@ -6,6 +6,8 @@ Ombrix is a UCI chess engine written from scratch in Rust. It plugs into any che
 
 `docs/index.html` is a full board page with the engine built in (compiled to WebAssembly). Open the file in any modern browser, or turn on GitHub Pages for the `docs` folder to play it online. Drag or click to move, unlimited premoves (right-click or Esc clears them), 10 strength levels, 15 preset time controls plus a custom one, board color themes, a hints mode with best-move arrow and evaluation bar (press H), takebacks, move list and PGN copy. After a game, the Review tab labels every move (brilliant, great, best, excellent, good, book, inaccuracy, mistake, miss, blunder), shows each side's accuracy and an evaluation graph, and says what the better move was. The board resizes itself to fit any screen.
 
+To play from your own position, open New game and press **Set up the board**. Pick a piece and tap squares to place it, drag pieces to move them or off the board to remove them, choose who moves first, which color you play and the castling rights, then press **Play from here**. The page refuses positions that can't happen (a missing or extra king, a pawn on the first or last row, the side not to move in check) and says why.
+
 Rebuild the page after changing the engine:
 
 ```

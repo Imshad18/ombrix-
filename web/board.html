@@ -1218,7 +1218,8 @@ function fmtClock(ms) {
 
 function drawSide() {
   const engine = S.human === "w" ? "b" : "w";
-  const topC = flipped ? S.human : engine, botC = flipped ? engine : S.human;
+  // The bar above the board belongs to whichever color sits at the top.
+  const topC = flipped ? "w" : "b", botC = flipped ? "b" : "w";
   const label = c => S.watch ? { n: S.watch.names[c], s: S.watch.subs[c] } : c === S.human ? { n: "You", s: `Playing ${c === "w" ? "white" : "black"}` } : { n: "Ombrix", s: `Level ${S.level}` + (thinking ? ", thinking..." : "") };
   const t = label(topC), bt = label(botC);
   document.getElementById("topName").textContent = t.n; document.getElementById("topSub").textContent = t.s;
@@ -1715,9 +1716,7 @@ function tick() {
       S.clocks[stm] = 0;
       finish(stm === S.human ? "Ombrix wins" : "You won", stm === S.human ? "You ran out of time." : "Ombrix ran out of time.");
     }
-    const ids = flipped ? { [S.human]: "topClock" } : { [S.human]: "botClock" };
-    const eng = S.human === "w" ? "b" : "w";
-    ids[eng] = flipped ? "botClock" : "topClock";
+    const ids = flipped ? { w: "topClock", b: "botClock" } : { w: "botClock", b: "topClock" };
     for (const c of ["w", "b"]) {
       const el = document.getElementById(ids[c]);
       el.textContent = fmtClock(S.clocks[c]);

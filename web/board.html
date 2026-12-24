@@ -195,7 +195,12 @@ body.tall .edgrid .pick button { padding: 3px 7px; font-size: 12.5px; }
 body.editing .tabs, body.editing .clock, body.editing .pen, body.editing .evalbar { display: none !important; }
 body.tall #paneEdit .sec { padding: 7px 10px; }
 body.tall .pal { grid-template-columns: repeat(14, 1fr); gap: 3px; }
-.bar { flex-wrap: nowrap !important; gap: 5px !important; }
+.bar { display: grid !important; grid-template-columns: repeat(3, 1fr); gap: 5px !important; }
+.bar .sh { display: none; }
+body.tall .bar { grid-template-columns: repeat(6, 1fr); gap: 4px !important; }
+body.tall .bar .btn { padding: 4px 1px !important; font-size: 11.5px !important; line-height: 1.1; white-space: normal; display: grid; place-items: center; }
+body.tall .bar .lg { display: none; }
+body.tall .bar .sh { display: inline; }
 .bar .btn { padding: 7px 2px !important; font-size: 12.5px !important; white-space: nowrap; }
 body.tall .side header { display: none; }
 body.tall .moves { padding: 3px 0; font-size: 13.5px; }
@@ -217,7 +222,25 @@ body.tall .evalbar span { font-size: 8px; }
 .moves .empty { color: var(--ink-faint); padding: 8px 16px; }
 .nav { display: flex; gap: 6px; padding: 8px 12px; border-top: 1px solid var(--line); }
 .nav .btn { flex: 1; padding: 6px 0; box-shadow: none; }
-.status { flex: none; padding: 10px 16px 12px; color: var(--ink-soft); font-size: 13.5px; border-top: 1px solid var(--line); min-height: 42px; }
+.side { position: relative; }
+.why { position: absolute; inset: 0; z-index: 40; background: var(--panel); display: none; flex-direction: column; }
+.why.on { display: flex; }
+.why .wh { display: flex; align-items: center; gap: 8px; padding: 10px 12px 9px 16px; border-bottom: 1px solid var(--line); flex: none; }
+.why .wh b { flex: 1; font: 700 16px/1.2 var(--font); }
+.why .wh .btn { padding: 4px 10px; font-size: 12.5px; }
+.why .wb { flex: 1; min-height: 0; overflow-y: auto; padding: 10px 16px 14px; font-size: 13.5px; line-height: 1.45; color: var(--ink-soft); }
+.why h4 { margin: 12px 0 5px; font: 700 11px/1 var(--font); text-transform: uppercase; letter-spacing: 0.1em; color: var(--ink-faint); }
+.why p { margin: 0 0 6px; }
+.why ul { margin: 0; padding-left: 18px; }
+.why li { margin: 0 0 4px; }
+.why .ln { font-variant-numeric: tabular-nums; color: var(--ink); }
+.why .alt { border: 1px solid var(--line); border-radius: 3px; padding: 6px 8px; margin: 0 0 6px; background: var(--panel-2); }
+.why .alt b { color: var(--ink); }
+.why .sc { float: right; color: var(--ink-faint); font-variant-numeric: tabular-nums; }
+.why .key { display: inline-block; width: 10px; height: 10px; border-radius: 2px; margin-right: 5px; vertical-align: -1px; }
+.status .whybtn { all: unset; cursor: pointer; color: var(--ochre); font-weight: 600; text-decoration: underline; text-underline-offset: 2px; margin-left: 4px; }
+.btn.take-on { background: var(--ochre); color: #231a10; border-color: #a77a26; }
+.status { flex: none; padding: 10px padding: 10px 16px 12px; color: var(--ink-soft); font-size: 13.5px; border-top: 1px solid var(--line); min-height: 42px; }
 .status b { color: var(--ink); font-weight: 600; }
 .foot { display: flex; gap: 12px; justify-content: space-between; align-items: center; padding: 9px 16px; border-top: 1px solid var(--line); font-size: 12.5px; color: var(--ink-faint); }
 .foot label { display: flex; gap: 6px; align-items: center; cursor: pointer; }
@@ -324,6 +347,7 @@ body.tall .rvbody .moves.rv .r { display: grid; }
       <span id="logo"></span>
       <div><h1>Ombrix</h1><p>Chess engine in your browser</p></div>
     </header>
+    <div class="why" id="why"><div class="wh"><b id="whyTitle"></b><button class="btn" id="whyClose">Close</button></div><div class="wb" id="whyBody"></div></div>
     <nav class="tabs"><button data-tab="panePlay" class="on">Game</button><button data-tab="paneReview" id="tabReview" style="display:none">Review</button><button data-tab="paneSetup">New game</button></nav>
     <div class="pane" id="paneSetup">
     <div class="sec">
@@ -413,9 +437,10 @@ body.tall .rvbody .moves.rv .r { display: grid; }
     </div>
     <div class="sec" style="border-bottom:0;border-top:1px solid var(--line)">
       <div class="bar">
-        <button class="btn" id="undo">Take back</button>
+        <button class="btn" id="undo"><span class="lg">Take back</span><span class="sh">Undo</span></button>
         <button class="btn" id="hints" title="Shortcut: H">Hints off</button>
         <button class="btn" id="flip">Flip</button>
+        <button class="btn" id="takeover" title="Make Ombrix's next move yourself">For Ombrix</button>
         <button class="btn" id="draw">Draw</button>
         <button class="btn" id="resign">Resign</button>
       </div>
@@ -516,6 +541,10 @@ onmessage = async (e) => {
   if (m.type === "analyse") {
     const out = call(ex.ombrix_analyse, m.req, m.nodes);
     postMessage({ type: "analysed", ply: m.ply, req: m.req, out });
+  }
+  if (m.type === "explain") {
+    const out = call(ex.ombrix_explain, m.req, m.nodes, m.keep);
+    postMessage({ type: "explained", key: m.req, out });
   }
 };`;
 
@@ -654,9 +683,200 @@ function arrowsSvg(ply) {
   const r = reviewing() && review.showBest && ply > 0 ? judge(ply) : null;
   if (r && r.bestUci && r.bestUci !== S.moves[ply - 1]) g += arrowSvg(r.bestUci, "rgba(92, 140, 48, 0.85)");
   if (reviewing() && review.showBest && !S.moves.length && haveAn(0) && S.an[0].best) g += arrowSvg(S.an[0].best, "rgba(92, 140, 48, 0.85)");
+  g += whyArrows(ply);
   g += inkSvg();
   if (inking && inking.to !== null && inking.to !== inking.from) g += arrowSvg(sqName(inking.from) + sqName(inking.to), INK[inking.c].a);
   return g ? `<svg class="arrows" viewBox="0 0 8 8">${g}</svg>` : "";
+}
+
+// ---------------------------------------------------------------- move explanations
+// A third engine looks at a position closely: its best moves, the line it
+// expects after each, and what each move does. The text below turns that into
+// plain words.
+const EXPLAIN_NODES = 250000, EXPLAIN_KEEP = 3;
+let explainer = null, exReady = false, exBusy = null;
+const exQueue = [], explains = new Map();
+function startExplainer() {
+  if (explainer) explainer.terminate();
+  exReady = false; exBusy = null;
+  explainer = new Worker(URL.createObjectURL(new Blob([WORKER_SRC], { type: "text/javascript" })));
+  explainer.onmessage = e => {
+    const m = e.data;
+    if (m.type === "ready") { exReady = true; pumpExplain(); return; }
+    if (m.type !== "explained") return;
+    explains.set(m.key, parseExplain(m.out));
+    exBusy = null;
+    draw();
+    if (why && why.key === m.key) fillWhy();
+    pumpExplain();
+  };
+  explainer.postMessage({ type: "init", module: wasmModule });
+}
+function exKey(ply, chosen) { return posString(ply) + (chosen ? " chosen " + chosen : ""); }
+function wantExplain(ply, chosen, first) {
+  const key = exKey(ply, chosen);
+  if (explains.has(key) || exBusy === key) return key;
+  const i = exQueue.indexOf(key); if (i >= 0) exQueue.splice(i, 1);
+  if (first === false) exQueue.push(key); else exQueue.unshift(key);
+  pumpExplain();
+  return key;
+}
+function pumpExplain() {
+  if (!explainer || !exReady || exBusy || !exQueue.length) return;
+  exBusy = exQueue.shift();
+  explainer.postMessage({ type: "explain", req: exBusy, nodes: EXPLAIN_NODES, keep: EXPLAIN_KEEP });
+}
+function parseExplain(out) {
+  const r = { cands: [], nodes: 0 };
+  for (const line of out.split("\n")) {
+    if (line.startsWith("nodes ")) { r.nodes = +line.slice(6); continue; }
+    if (!line.startsWith("cand ")) continue;
+    const [head, ln, facts] = line.split(" | ");
+    const h = head.split(" "), f = {};
+    for (const kv of (facts || "").split(" ")) { const [k, v] = kv.split("="); f[k] = isNaN(+v) ? v : +v; }
+    r.cands.push({ uci: h[1], san: h[2], score: +h[3], depth: +h[4], line: ln ? ln.split(" ").filter(Boolean) : [h[2]], f });
+  }
+  return r;
+}
+const PNAME = { p: "pawn", n: "knight", b: "bishop", r: "rook", q: "queen", k: "king" };
+const sideWord = c => c === "w" ? "White" : "Black";
+function fmtScore(white) {
+  if (Math.abs(white) > MATE_LINE) { const n = Math.ceil((MATE - Math.abs(white)) / 2); return `${white > 0 ? "White" : "Black"} mates in ${n}`; }
+  return (white >= 0 ? "+" : "") + (white / 100).toFixed(2);
+}
+// Number a line of moves starting from the position in `fen`.
+function numberLine(fen, sans) {
+  let no = +(fen.split(" ")[5] || 1) || 1, black = turnOf(fen) === "b", out = [];
+  sans.forEach((m, i) => {
+    if (!black) out.push(`${no}.${m}`); else out.push(i === 0 ? `${no}...${m}` : m);
+    if (black) no++;
+    black = !black;
+  });
+  return out.join(" ");
+}
+// Plain reasons for one move, from the mover's point of view.
+function moveReasons(c, mover, best) {
+  const f = c.f, opp = sideWord(mover === "w" ? "b" : "w"), from = c.uci.slice(0, 2), to = c.uci.slice(2, 4), out = [];
+  if (c.score > MATE_LINE) out.push(`It forces checkmate in ${Math.ceil((MATE - c.score) / 2)}.`);
+  if (c.score < -MATE_LINE) out.push(`${opp} has a forced mate whatever happens; this move makes it take longest.`);
+  if (f.incheck) out.push(`It gets the king out of check.`);
+  if (f.castle) out.push("It castles: the king gets safe behind its pawns and a rook comes toward the middle.");
+  if (f.promo && f.promo !== "-") out.push(`It turns the pawn into a ${PNAME[f.promo]}.`);
+  if (f.cap && f.cap !== "-") {
+    let t = `It takes the ${PNAME[f.cap]} on ${to}.`;
+    if (f.risk > 0 && f.risksq === to && f.risk >= f.took - 60) t += ` ${opp} can take back, so it is a trade.`;
+    out.push(t);
+  }
+  if (f.thr >= 90 && f.risk < f.thr - 50 && !(f.cap !== "-" && f.thrsq === to)) {
+    if (f.thrsq === from) out.push(`It moves the ${PNAME[f.thrv]} out of danger: ${opp} was about to take it on ${from}.`);
+    else out.push(`It stops ${opp} from winning the ${PNAME[f.thrv]} on ${f.thrsq}.`);
+  }
+  if (f.threat >= 90 && !f.chk) out.push(`It threatens to win the ${PNAME[f.threatv]} on ${f.threatsq} next move.`);
+  if (f.chk && c.score <= MATE_LINE) out.push(`It gives check, so ${opp} has to answer it first.`);
+  if (f.dev) out.push(`It brings the ${PNAME[f.piece]} off the back row and into play.`);
+  if (f.centre) out.push("It puts a pawn in the middle of the board, where it controls key squares.");
+  if (f.risk >= 90 && !(f.cap !== "-" && f.risksq === to && f.risk >= f.took - 60)) {
+    if (best) out.push(`It leaves the ${PNAME[f.riskv]} on ${f.risksq} open to capture, but Ombrix's search shows it gets enough back for it.`);
+    else out.push(`It leaves the ${PNAME[f.riskv]} on ${f.risksq} open to capture.`);
+  }
+  if (!out.length) out.push(best ? "Nothing is won or lost right away; Ombrix's search simply finds the position afterwards better than after any other move." : "It changes nothing in material right away.");
+  return out;
+}
+function whoPlayed(k) {
+  const mover = turnOf(S.fens[k]);
+  if (S.watch) return S.watch.names[mover];
+  if (mover === S.human) return "You";
+  return Array.isArray(S.hand) && S.hand.includes(k) ? "You (for Ombrix)" : "Ombrix";
+}
+// One line under the status: who played the last move and the main reason.
+function lastMoveWhy() {
+  if (S.watch || !S.moves.length) return "";
+  const k = (view === null ? S.moves.length : view) - 1;
+  if (k < 0 || k >= S.moves.length) return "";
+  const mover = turnOf(S.fens[k]), byOmbrix = mover !== S.human;
+  if (view === null && !byOmbrix) return "";
+  const ex = byOmbrix ? explains.get(wantExplain(k, S.moves[k], false)) : explains.get(exKey(k, S.moves[k]));
+  const c = ex && ex.cands.find(x => x.uci === S.moves[k]);
+  const who = whoPlayed(k);
+  const lead = `${who === "You" ? "You" : who} played <b>${S.sans[k]}</b>`;
+  if (!byOmbrix && !ex) return `<br><span class="hintline">${lead}.</span><button class="whybtn" data-why="${k}">Why?</button>`;
+  const r = c ? moveReasons(c, mover, ex.cands[0].uci === c.uci)[0] : "Working out why...";
+  return `<br><span class="hintline">${lead}. ${r}</span><button class="whybtn" data-why="${k}">Why?</button>`;
+}
+let why = null;
+function openWhy(what) {
+  if (what === "hint") {
+    const ply = shownPly(), h = shownHint();
+    why = { key: wantExplain(ply, h ? h.best : null), ply, chosen: h ? h.best : null, hint: true, oldView: view };
+  } else {
+    const k = +what;
+    why = { key: wantExplain(k, S.moves[k]), ply: k, chosen: S.moves[k], hint: false, oldView: view };
+    view = k;
+  }
+  document.getElementById("why").classList.add("on");
+  fillWhy();
+  draw();
+}
+function closeWhy(quiet) {
+  if (!why) return;
+  const old = why.oldView; why = null;
+  document.getElementById("why").classList.remove("on");
+  view = old === undefined ? null : old;
+  if (!quiet) draw();
+}
+function whyArrows(ply) {
+  if (!why || ply !== why.ply) return "";
+  const ex = explains.get(why.key); if (!ex) return "";
+  let g = "";
+  ex.cands.slice(1).forEach(c => { if (c.uci !== why.chosen) g += arrowSvg(c.uci, "rgba(150, 140, 125, 0.55)"); });
+  const best = ex.cands[0];
+  if (best && best.uci !== why.chosen) g += arrowSvg(best.uci, "rgba(92, 140, 48, 0.85)");
+  if (why.chosen) g += arrowSvg(why.chosen, "rgba(222, 120, 30, 0.85)");
+  return g;
+}
+function fillWhy() {
+  const title = document.getElementById("whyTitle"), body = document.getElementById("whyBody");
+  const fen = S.fens[why.ply], mover = turnOf(fen), ex = explains.get(why.key);
+  const whose = why.hint ? `Why ${why.chosen ? (readInfo(why.ply).moves.get(why.chosen) || "this move") : "this move"}?` : `Why ${S.sans[why.ply]}?`;
+  title.textContent = whose;
+  if (!ex) { body.innerHTML = `<p>Ombrix is looking at this position closely. It takes a second or two.</p>`; return; }
+  if (!ex.cands.length) { body.innerHTML = `<p>There are no legal moves here.</p>`; return; }
+  const best = ex.cands[0], chosen = ex.cands.find(c => c.uci === (why.chosen || best.uci)) || best;
+  const wsc = c => (mover === "w" ? 1 : -1) * c.score;
+  let h = "";
+  // who played it and how it compares with Ombrix's best
+  if (why.hint) {
+    h += `<p>Ombrix suggests <b>${chosen.san}</b> for ${sideWord(mover)}. ${evalWords(wsc(chosen))}</p>`;
+    if (chosen.uci !== best.uci) h += `<p>A longer look rates <b>${best.san}</b> ${best.score - chosen.score < 30 ? "about the same" : "higher"} (${fmtScore(wsc(best))} against ${fmtScore(wsc(chosen))})${best.score - chosen.score < 30 ? ", so both are good choices here" : ""}.</p>`;
+  }
+  else {
+    const who = whoPlayed(why.ply), th = S.think && S.think[why.ply + 1];
+    h += `<p><b>${who}</b> played <b>${chosen.san}</b>. ${evalWords(wsc(chosen))}</p>`;
+    if (who === "You (for Ombrix)") h += `<p>You made this move for Ombrix. ${chosen.uci === best.uci ? "It is also the move Ombrix would have picked." : `Ombrix would have played <b>${best.san}</b> here (${fmtScore(wsc(best))}).`}</p>`;
+    else if (who === "Ombrix" && chosen.uci !== best.uci) {
+      const lv = th ? th.level : S.level;
+      h += lv <= 8 ? `<p>At level ${lv} Ombrix plays like a weaker player on purpose, so it does not always pick its top move. Its top move here was <b>${best.san}</b> (${fmtScore(wsc(best))}).</p>`
+        : `<p>Looking again with a longer search, Ombrix now rates <b>${best.san}</b> slightly higher (${fmtScore(wsc(best))} against ${fmtScore(wsc(chosen))}).</p>`;
+    } else if (who === "You" && chosen.uci !== best.uci) h += `<p>Ombrix's top move here was <b>${best.san}</b> (${fmtScore(wsc(best))}).</p>`;
+  }
+  h += `<h4><span class="key" style="background:rgba(222,120,30,.85)"></span>What the move does</h4><ul>${moveReasons(chosen, mover, chosen.uci === best.uci).map(t => `<li>${t}</li>`).join("")}</ul>`;
+  const f = chosen.f;
+  if (f.thr >= 90 && !(f.risk < f.thr - 50)) h += `<p>${sideWord(mover === "w" ? "b" : "w")} was threatening to take the ${PNAME[f.thrv]} on ${f.thrsq}, and this move does not stop that.</p>`;
+  if (chosen.line.length > 1) h += `<h4>The line Ombrix expects</h4><p class="ln">${numberLine(fen, chosen.line)}</p><p>After that Ombrix scores the position ${fmtScore(wsc(chosen))} (plus is good for White).</p>`;
+  const alts = ex.cands.filter(c => c.uci !== chosen.uci);
+  if (alts.length) {
+    h += `<h4><span class="key" style="background:rgba(150,140,125,.7)"></span>Other moves it weighed</h4>`;
+    for (const c of alts) {
+      const diff = (c.score - chosen.score) / 100;
+      const cmp = Math.abs(c.score) > MATE_LINE || Math.abs(chosen.score) > MATE_LINE ? "" : Math.abs(diff) < 0.1 ? "about the same" : diff > 0 ? `${diff.toFixed(1)} better` : `${(-diff).toFixed(1)} worse`;
+      const reply = c.line.length > 1 ? ` ${sideWord(mover === "w" ? "b" : "w")} would answer ${c.line[1]}.` : "";
+      h += `<div class="alt"><span class="sc">${fmtScore(wsc(c))}${cmp ? `, ${cmp}` : ""}</span><b>${c.san}${c.uci === best.uci && chosen.uci !== best.uci ? " (Ombrix's best)" : ""}</b><br>${moveReasons(c, mover, c.uci === best.uci)[0]}${reply}</div>`;
+    }
+  }
+  const deep = Math.max(...ex.cands.map(c => c.depth));
+  if (deep > 1) h += `<h4>How hard it looked</h4><p>About ${deep} moves ahead (counting each side's move), ${Math.round(ex.nodes / 1000).toLocaleString()} thousand positions checked.</p>`;
+  body.innerHTML = h;
+  body.scrollTop = 0;
 }
 
 // ---------------------------------------------------------------- review
@@ -870,6 +1090,7 @@ async function bootEngine() {
   mainEngine = inst.exports;
   startWorker();
   startCoach();
+  startExplainer();
 }
 
 // ---------------------------------------------------------------- state
@@ -1147,7 +1368,13 @@ function targets(from) {
   return [...out];
 }
 let premoves = [];
-function myTurn() { return !thinking && info && turnOf(S.fens[S.moves.length]) === S.human; }
+// Normally you move your own pieces. With "For Ombrix" on, you also make Ombrix's next move.
+let takeover = false;
+function handColor() {
+  const stm = info ? turnOf(S.fens[S.moves.length]) : S.human;
+  return takeover && stm !== S.human ? stm : S.human;
+}
+function myTurn() { return !thinking && info && turnOf(S.fens[S.moves.length]) === handColor(); }
 function canInteract() { return view === null && !S.result && info && info.status === "play"; }
 function liveBoard() {
   const b = boardOf(S.fens[S.moves.length]);
@@ -1190,7 +1417,7 @@ function runPremove() {
   humanMove(u);
 }
 function canMove() {
-  return view === null && !S.result && !thinking && info && turnOf(S.fens[S.moves.length]) === S.human && info.status === "play";
+  return view === null && !S.result && !thinking && info && turnOf(S.fens[S.moves.length]) === handColor() && info.status === "play";
 }
 
 function material(fen, from) {
@@ -1275,19 +1502,22 @@ function drawSide() {
   if (view !== null) msg = `Looking at move ${Math.ceil(view / 2) || 0}. Press <b>&#8677;</b> to go back to the game.`;
   else if (S.result) msg = `<b>${S.result.title}</b>. ${S.result.why}`;
   else if (thinking) msg = "Ombrix is thinking...";
+  else if (takeover && turnOf(S.fens[S.moves.length]) !== S.human) msg = `You are moving for Ombrix. Play any legal move for ${S.human === "w" ? "black" : "white"}.`;
   else if (!S.moves.length) msg = turnOf(S.fens[0]) === S.human ? `Your move. You play ${S.human === "w" ? "white" : "black"}.` : "Ombrix opens the game.";
   else msg = "Your move.";
+  if (takeover && !S.result && !thinking && turnOf(S.fens[S.moves.length]) === S.human) msg += `<br><span class="hintline">After your move, you make Ombrix's move too.</span>`;
+  msg += lastMoveWhy();
   if (premoves.length && view === null && !S.result) msg += `<br><span style="color:var(--ink-faint)">${premoves.length} premove${premoves.length > 1 ? "s" : ""} waiting. Right-click, Esc or tap an empty square to clear.</span>`;
   if (S.hints && !S.result) {
     const h = shownHint();
-    if (h) msg += `<br><span class="hintline">Best move here: <b style="color:var(--ochre)">${h.san}</b>. ${evalWords(whiteScoreAt(shownPly()))}</span>`;
+    if (h) msg += `<br><span class="hintline">Best move here: <b style="color:var(--ochre)">${h.san}</b>. ${evalWords(whiteScoreAt(shownPly()))}</span><button class="whybtn" data-why="hint">Why?</button>`;
     else if (hintWanted()) msg += `<br><span class="hintline">Looking for the best move...</span>`;
   }
   if (S.result && view === null) msg += `<br><span class="hintline">Open <b>Review</b> to see how every move did.</span>`;
   st.innerHTML = msg;
   drawEvalBar();
   const hb = document.getElementById("hints");
-  hb.textContent = S.hints ? "Hints on" : "Hints off"; hb.classList.toggle("hint-on", S.hints);
+  hb.innerHTML = `<span class="lg">${S.hints ? "Hints on" : "Hints off"}</span><span class="sh">Hints</span>`; hb.classList.toggle("hint-on", S.hints);
   document.querySelectorAll("#themes button").forEach(b => b.classList.toggle("on", b.dataset.v === S.theme));
   const th = THEMES.find(x => x.key === S.theme) || THEMES[0];
   document.getElementById("themeHint").textContent = th.name;
@@ -1303,6 +1533,9 @@ function drawSide() {
   document.getElementById("rvModes").style.visibility = S.moves.length ? "" : "hidden";
   document.getElementById("undo").disabled = S.moves.length === 0 || (S.moves.length === 1 && turnOf(S.fens[0]) !== S.human);
   document.getElementById("draw").disabled = !!S.result || S.moves.length < 2;
+  const tk = document.getElementById("takeover");
+  tk.disabled = !!S.result || !!S.watch;
+  tk.classList.toggle("take-on", takeover);
   document.getElementById("resign").disabled = !!S.result || S.moves.length < 1;
 }
 
@@ -1348,7 +1581,7 @@ function tryMove(from, to) {
     selected = null; draw(); return true;
   }
   if (info.moves.has(u + "q")) {
-    promoPending = { from, to, color: S.human };
+    promoPending = { from, to, color: handColor() };
     selected = null; draw(); return true;
   }
   if (info.moves.has(u)) { selected = null; humanMove(u); return true; }
@@ -1503,6 +1736,7 @@ function startFrom(fen, human) {
   stopThinking(); closeCard();
   S.human = human; S.startFen = fen;
   S.moves = []; S.sans = []; S.fens = [fen]; S.result = null; S.lastScore = null; S.started = false;
+  S.hand = []; S.think = {}; takeover = false; closeWhy(true);
   const t = tc(); S.clocks = { w: t.base * 1000, b: t.base * 1000 };
   flipped = human === "b";
   view = null; selected = null; promoPending = null; premoves = []; S.an = []; review.on = false; showTab("panePlay");
@@ -1546,7 +1780,7 @@ boardEl.addEventListener("pointerdown", e => {
   if (!canInteract()) return;
   const sq = squareAt(e); if (sq === null) return;
   const b = liveBoard();
-  const own = b[sq] && b[sq].c === S.human;
+  const own = b[sq] && b[sq].c === (myTurn() ? handColor() : S.human);
   if (selected !== null && !own) {
     if (!tryMove(selected, sq)) { selected = null; draw(); }
     return;
@@ -1597,6 +1831,7 @@ boardEl.addEventListener("pointercancel", () => { if (inking) { inking = null; d
 
 // ---------------------------------------------------------------- game flow
 function pushMove(u) {
+  if (why) closeWhy(true);
   const san = info.moves.get(u);
   const before = boardOf(S.fens[S.moves.length]);
   const capture = !!before[sqIdx(u.slice(2, 4))] || san.includes("x");
@@ -1613,7 +1848,10 @@ function pushMove(u) {
 function humanMove(u) {
   if (!canMove() || !info.moves.has(u)) { draw(); return; }
   view = null;
+  const forOmbrix = turnOf(S.fens[S.moves.length]) !== S.human;
+  if (forOmbrix) { if (!Array.isArray(S.hand)) S.hand = []; S.hand.push(S.moves.length); takeover = false; }
   pushMove(u);
+  if (forOmbrix) wantExplain(S.moves.length - 1, u);
   draw(true);
   if (!S.result) engineTurn();
 }
@@ -1626,6 +1864,7 @@ function engineMs() {
 function engineTurn() {
   if (S.result || info.status !== "play") return;
   if (turnOf(S.fens[S.moves.length]) === S.human) return;
+  if (takeover) { draw(); return; }
   thinking = true;
   const token = ++thinkToken;
   const started = performance.now();
@@ -1646,7 +1885,10 @@ function onWorker(e) {
     thinking = false;
     if (!info.moves.has(u)) { draw(); return; }
     S.lastScore = score;
+    if (!S.think) S.think = {};
+    S.think[S.moves.length] = { score, depth: +parts[5] || 0, level: S.level };
     pushMove(u);
+    wantExplain(S.moves.length - 1, u);
     view = null;
     draw(true);
     if (premoves.length) setTimeout(runPremove, 90);
@@ -1699,6 +1941,7 @@ function newGame(rematch) {
   else S.human = S.pick === "r" ? (Math.random() < 0.5 ? "w" : "b") : S.pick;
   if (rematch !== true) delete S.startFen;
   S.moves = []; S.sans = []; S.fens = [S.startFen || START]; S.result = null; S.lastScore = null; S.started = false;
+  S.hand = []; S.think = {}; takeover = false; closeWhy(true);
   const t = tc(); S.clocks = { w: t.base * 1000, b: t.base * 1000 };
   flipped = S.human === "b";
   view = null; selected = null; promoPending = null; premoves = []; S.an = []; review.on = false; showTab("panePlay");
@@ -2006,6 +2249,15 @@ function setupPicks() {
   cL.oninput = () => { S.colors.light = cL.value; save(); applyTheme(); };
   cD.oninput = () => { S.colors.dark = cD.value; save(); applyTheme(); };
   document.getElementById("hints").onclick = toggleHints;
+  document.getElementById("status").addEventListener("click", e => { const b = e.target.closest("[data-why]"); if (b) openWhy(b.dataset.why); });
+  document.getElementById("whyClose").onclick = () => closeWhy();
+  document.getElementById("takeover").onclick = () => {
+    if (S.result || S.watch) return;
+    takeover = !takeover;
+    if (takeover) { premoves = []; selected = null; if (thinking) stopThinking(); }
+    else if (turnOf(S.fens[S.moves.length]) !== S.human) engineTurn();
+    draw();
+  };
   const cl = document.getElementById("colors");
   cl.innerHTML = [["w", "White"], ["b", "Black"], ["r", "Random"]].map(([v, l]) => `<button data-v="${v}">${l}</button>`).join("");
   cl.onclick = e => { const b = e.target.closest("button"); if (!b) return; S.pick = b.dataset.v; save(); drawSide(); };
@@ -2020,6 +2272,8 @@ function setupPicks() {
     n = Math.max(0, n);
     S.moves.length = n; S.sans.length = n; S.fens.length = n + 1;
     S.result = null; view = null; selected = null; promoPending = null; premoves = [];
+    if (Array.isArray(S.hand)) S.hand = S.hand.filter(k => k < n);
+    takeover = false; closeWhy(true);
     review.on = false; showTab("panePlay");
     info = readInfo(n);
     closeCard();

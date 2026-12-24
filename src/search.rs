@@ -738,6 +738,9 @@ impl Thread {
         result
     }
 
+    /// The main line from the last search, as far as it was recorded.
+    pub fn pv_moves(&self) -> Vec<Move> { self.pv[0][..self.pv_len[0]].to_vec() }
+
     fn print_info(&self, depth: i32, score: i32) {
         let el = self.elapsed().max(1);
         let nodes = self.total_nodes().max(self.nodes);

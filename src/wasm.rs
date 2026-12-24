@@ -277,3 +277,158 @@ pub extern "C" fn ombrix_analyse(len: usize, nodes: u32) -> usize {
     }
     output(&format!("best {} score {} second {} legal {} sac {} sacp {}", best.to_uci(false), score, second, legal.len, sac, "pnbrqk-".as_bytes()[sac_piece] as char))
 }
+
+/// What one move does on the board, for the move explanations.
+fn move_facts(pos: &Position, m: Move) -> String {
+    use crate::eval::SEE_VAL;
+    let letter = |pt: usize| "pnbrqk-".as_bytes()[pt.min(6)] as char;
+    let pt = piece_type(pos.board[m.from()]);
+    let victim = if m.is_ep() { PAWN } else if pos.board[m.to()] != NO_PIECE { piece_type(pos.board[m.to()]) } else { NO_PIECE_TYPE };
+    let mut took = if victim < 6 { SEE_VAL[victim] } else { 0 };
+    if m.is_promo() { took += SEE_VAL[m.promo_type()] - SEE_VAL[PAWN]; }
+    let mut child = *pos;
+    child.make_move(m);
+    // What the other side was threatening before the move (if it were their turn).
+    let mut nul = *pos;
+    nul.make_null();
+    let (thr, thr_v, thr_sq) = if pos.in_check() { (0, NO_PIECE_TYPE, 64) } else { grab_detail(&nul) };
+    // What the other side can take right after the move.
+    let (risk, risk_v, risk_sq) = grab_detail(&child);
+    // What the move threatens next (if the mover could go again).
+    let mut again = child;
+    again.make_null();
+    let (threat, threat_v, threat_sq) = if child.in_check() { (0, NO_PIECE_TYPE, 64) } else { grab_detail(&again) };
+    let back = if pos.stm == WHITE { 0 } else { 7 };
+    let dev = (pt == KNIGHT || pt == BISHOP) && m.from() / 8 == back && m.to() / 8 != back;
+    let centre = pt == PAWN && matches!(m.to(), 27 | 28 | 35 | 36);
+    let sq = |s: usize| if s < 64 { sq_name(s) } else { "-".to_string() };
+    format!("incheck={} piece={} cap={} took={} chk={} castle={} promo={} dev={} centre={} thr={} thrv={} thrsq={} risk={} riskv={} risksq={} threat={} threatv={} threatsq={}",
+        pos.in_check() as u8, letter(pt), letter(victim), took, child.in_check() as u8, m.is_castle() as u8,
+        if m.is_promo() { letter(m.promo_type()) } else { '-' }, dev as u8, centre as u8,
+        thr, letter(thr_v), sq(thr_sq), risk, letter(risk_v), sq(risk_sq), threat, letter(threat_v), sq(threat_sq))
+}
+
+/// Best capture for the side to move: value won, piece taken and its square.
+fn grab_detail(pos: &Position) -> (i32, usize, usize) {
+    let (mut best, mut victim, mut at) = (0, NO_PIECE_TYPE, 64);
+    for m in legal_moves(pos).as_slice() {
+        if (m.is_capture() || m.is_ep()) && (m.is_ep() || piece_type(pos.board[m.to()]) != KING) {
+            let v = see_value(pos, *m);
+            if v > best { best = v; victim = if m.is_ep() { PAWN } else { piece_type(pos.board[m.to()]) }; at = m.to(); }
+        }
+    }
+    (best, victim, at)
+}
+
+
+/// Follow the best moves stored in the hash table from a position.
+fn tt_line(t: &Thread, pos: &Position, first: Move, max: usize) -> Vec<Move> {
+    let mut out = vec![first];
+    let mut p = *pos;
+    let mut seen = vec![p.hash];
+    p.make_move(first);
+    while out.len() < max {
+        if seen.contains(&p.hash) { break; }
+        seen.push(p.hash);
+        let e = match t.shared.tt.probe(p.hash) { Some(e) => e, None => break };
+        if e.mv.is_null() || !legal_moves(&p).as_slice().contains(&e.mv) { break; }
+        out.push(e.mv);
+        p.make_move(e.mv);
+    }
+    out
+}
+
+fn line_san(pos: &Position, moves: &[Move], max: usize) -> String {
+    let mut p = *pos;
+    let mut out = Vec::new();
+    for m in moves.iter().take(max) {
+        if !legal_moves(&p).as_slice().contains(m) { break; }
+        out.push(san(&p, *m));
+        p.make_move(*m);
+    }
+    out.join(" ")
+}
+
+/// Explain a position: Ombrix's top moves with their scores, the line it
+/// expects after each, and plain facts about each move. `chosen` (uci, may be
+/// empty) is always included so a move that was played can be explained.
+/// Answer: one line per move,
+/// "cand <uci> <san> <score> <depth> | <line in san> | <facts>", best first,
+/// then "nodes <n>".
+#[no_mangle]
+pub extern "C" fn ombrix_explain(len: usize, nodes: u32, keep: u32) -> usize {
+    let req = input(len);
+    let (head, chosen) = match req.split_once(" chosen ") { Some((h, c)) => (h.to_string(), c.trim().to_string()), None => (req.clone(), String::new()) };
+    let (pos, hashes) = parse(&head);
+    let legal = legal_moves(&pos);
+    if legal.len == 0 { return output("none"); }
+    let t = thread();
+    let mut total = 0u64;
+    // 1. Full look at the position.
+    t.shared.tt.new_search();
+    t.game_hashes = hashes.clone();
+    t.root_excluded = Move::NULL;
+    let mut l = Limits::default();
+    l.nodes = Some(nodes.max(2000) as u64);
+    fresh(t);
+    let (best, best_score) = t.search(&pos, l, 0);
+    let best = if best.is_null() { legal.moves[0] } else { best };
+    let best_depth = t.completed_depth;
+    let best_pv = tt_line(t, &pos, best, 8);
+    total += t.nodes;
+    // 2. A quick score for every other move, to find the main rivals.
+    let mut quick: Vec<(Move, i32)> = Vec::new();
+    for m in legal.as_slice() {
+        if *m == best { continue; }
+        let mut child = pos;
+        child.make_move(*m);
+        let mut h = hashes.clone();
+        h.push(child.hash);
+        let s = if legal_moves(&child).len == 0 { if child.in_check() { MATE } else { 0 } } else {
+            t.game_hashes = h;
+            let mut lq = Limits::default();
+            lq.nodes = Some(1500);
+            lq.depth = Some(6);
+            fresh(t);
+            let r = -t.search(&child, lq, 0).1;
+            total += t.nodes;
+            r
+        };
+        quick.push((*m, s));
+    }
+    quick.sort_by(|a, b| b.1.cmp(&a.1));
+    let mut picks: Vec<Move> = quick.iter().take(keep.max(1) as usize).map(|x| x.0).collect();
+    if let Some(c) = pos.parse_move(&chosen) { if c != best && !picks.contains(&c) { picks.push(c); } }
+    let _ = (best_score, best_depth, best_pv);
+    // 3. The same deeper look at the best move and each rival, so their
+    // scores can be compared fairly.
+    picks.insert(0, best);
+    let mut rows: Vec<(Move, i32, i32, Vec<Move>)> = Vec::new();
+    for m in picks {
+        let mut child = pos;
+        child.make_move(m);
+        let mut h = hashes.clone();
+        h.push(child.hash);
+        if legal_moves(&child).len == 0 {
+            rows.push((m, if child.in_check() { MATE - 1 } else { 0 }, 1, vec![m]));
+            continue;
+        }
+        t.shared.tt.new_search();
+        t.game_hashes = h;
+        let mut ld = Limits::default();
+        ld.nodes = Some((nodes / 2).max(2000) as u64);
+        fresh(t);
+        let (_, s) = t.search(&child, ld, 0);
+        total += t.nodes;
+        let line = tt_line(t, &pos, m, 8);
+        rows.push((m, -s, t.completed_depth + 1, line));
+    }
+    rows.sort_by(|a, b| b.1.cmp(&a.1));
+    let mut out = String::new();
+    for (m, s, d, line) in &rows {
+        out.push_str(&format!("cand {} {} {} {} | {} | {}\n", m.to_uci(false), san(&pos, *m), s, d, line_san(&pos, line, 8), move_facts(&pos, *m)));
+    }
+    out.push_str(&format!("nodes {}\n", total));
+    t.root_excluded = Move::NULL;
+    output(&out)
+}
